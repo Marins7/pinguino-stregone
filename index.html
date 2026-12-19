@@ -779,20 +779,20 @@ async function arrive(){
  flock.forEach(p=>{setTimeout(()=>{p.classList.add('ex');setTimeout(()=>p.classList.remove('ex'),1400)},rnd(600,1800))});
  await moveTo('translate(0px,2%) scale(1.15)',3200);
  const {t,done,back}=ST;
- if(t>24){for(const l of ['Ciao Asia, buon Natale!','Ti ho tenuto da parte tutti i tuoi regali.'])await line(say,l);await chat(say);await line(say,'Seguimi nell\'igloo magico!');talk('');goIn();return}
- if(done){for(const l of ['Bentornata, Asia!','Il regalo di oggi l\'hai già riscattato: è sul tavolo che ti aspetta.'])await line(say,l);await chat(say);await line(say,'Vieni, entriamo!');talk('');goIn();return}
+ if(t>24){for(const l of ['Ciao Asia, buon Natale!','Ti ho tenuto da parte tutti i tuoi regali.'])await line(say,l);await chat(say);await hintFlow();await line(say,'Seguimi nell\'igloo magico!');talk('');goIn();return}
+ if(done){for(const l of ['Bentornata, Asia!','Il regalo di oggi l\'hai già riscattato: è sul tavolo che ti aspetta.'])await line(say,l);await chat(say);await hintFlow();await line(say,'Vieni, entriamo!');talk('');goIn();return}
  if(back){
   await line(say,{21:'Bentornata, Asia!',22:'Eccoti di nuovo, Asia!',23:'Ciao Asia, che bello rivederti!',24:'Asia! Oggi è il grande giorno!'}[t]);
-  if(ST.missed.length){await scold();await chat(say);await line(say,'Seguimi, andiamo!');talk('');goIn();return}
+  if(ST.missed.length){await scold();await chat(say);await hintFlow();await line(say,'Seguimi, andiamo!');talk('');goIn();return}
   await line(say,'Sei qui per riscattare il tuo regalo giornaliero, vero?');
   await line(say,ST.opened.includes(t-1)?`Ieri la sfera ti ha mostrato ${nameOf(ORDER[t-21])}: chissà chi uscirà oggi!`:'Chissà chi uscirà oggi dalla sfera!');
-  await chat(say);
+  await chat(say);await hintFlow();
   await line(say,'Seguimi, andiamo!');talk('');goIn();return}
  await line(say,'Ciao Asia, sono il pinguino stregone!');
  if(t===24)await line(say,'Oggi è il grande giorno!');
  await line(say,'Sei stata inviata al Polo Nord dal tuo fidanzato per scoprire il futuro del tuo calendario.');
  await scold();
- await chat(say);
+ await chat(say);await hintFlow();
  await line(say,'Seguimi!');
  talk('');goIn();
 }
@@ -1127,9 +1127,41 @@ async function answer(txt,mode,el=isay){
  await line(el,pick(/\?\s*$/.test(txt)||/^(perche|come|cosa|quando|dove|chi|quale|quanto)\b/.test(n)?ASKG:GEN));return 'ok';
 }
 // "Hai qualcosa da chiedermi?" con casella di testo (fuori dall'igloo, ogni giorno)
-async function askOpt(q){const w=q24(`<p>${q}</p><form><input type="text" maxlength="120" autocomplete="off" aria-label="${q}" placeholder="Scrivi qui..."><div class="cbtns"><button type="button" class="n">No, andiamo!</button><button type="submit" class="red" disabled>Chiedi</button></div></form>`);
+async function askOpt(q,no='No, andiamo!',yes='Chiedi',ph='Scrivi qui...'){const w=q24(`<p>${q}</p><form><input type="text" maxlength="120" autocomplete="off" aria-label="${q}" placeholder="${ph}"><div class="cbtns"><button type="button" class="n">${no}</button><button type="submit" class="red" disabled>${yes}</button></div></form>`);
  const inp=w.querySelector('input'),btn=w.querySelector('button[type=submit]');inp.oninput=()=>btn.disabled=!inp.value.trim();setTimeout(()=>inp.focus(),250);
  const txt=await new Promise(r=>{w.querySelector('form').onsubmit=e=>{e.preventDefault();if(inp.value.trim())r(inp.value.trim())};w.querySelector('.n').onclick=()=>r(null)});inp.blur();w.remove();return txt}
+// ---- indizio sul regalo di domani: serve la parola magica (un complimento VERAMENTE importante per Daniele) ----
+const HINT={20:'Qualcuno non si lamenterà più...',21:'Domani arriva un piccolo aiutante che non ti lascerà mai a terra... soprattutto quando sei fuori casa.',22:'Il regalo di domani viaggia sempre in coppia... e ogni tanto uno dei due sparisce misteriosamente.'};
+const NEGW=/brutt|stupid|scem|cretin|idiot|antipatic|odio|cattiv|pessim|schif|cagare|sfigat|noios|pirla|coglion|stronz|tonto|ciccion|grass|sciocc|deficient|imbecill|insopportabil|fastidios|rompi|palle|egoist|bugiard|tirchi|puzz|orribil|terribil|odios|merd|vaff|fanculo|mostro|cesso|scars|incapac|inutil|ridicol|sfigato|lento|pesante|antipatico|falso|traditor/;
+const STRW=/miglior|perfett|meraviglios|fantastic|stupend|^unic|straordinari|incredibil|magnific|eccezional|^amo$|^adoro|genio|divin|angelo|bellissim|^top$|favolos|spettacolar|grandios|eccellent|princip|^re$|insostituibil|leggend|idolo|eroe|fenomen|^mito$|strafigo|bravissim|dolcissim|intelligentissim|fighissim|unico/;
+const WEAKW=/bell|brav|carin|simpatic|dolc|gentil|intelligent|^fig|buon|forte|tener|pucci|coccol|premuros|generos|sexy|affascinant|elegant|divertent|special|amore|tesoro|cuore|^ama$|^amo|innamorat/;
+const INTW=/^(piu|molto|tantissimo|super|mondo|universo|sempre|infinitamente|davvero|veramente|troppo|assoluto|galassia|eterno|intero|tutto)$/;
+function judge(txt){const n=norm(txt),w=n.split(' ').filter(Boolean);
+ if(w.some(x=>NEGW.test(x))||/non mi piace|non lo sopporto|non lo amo|lo odio/.test(n))return 'neg';
+ for(let i=0;i<w.length;i++)if(w[i]==='non'&&w.slice(i+1,i+4).some(x=>STRW.test(x)||WEAKW.test(x)))return 'neg';
+ if(/per ?favore|ti prego|\bpf\b|\bplease\b|ti supplico|\bdai dai\b|\bpls\b/.test(n))return 'please';
+ let sc=w.reduce((a,x)=>a+(STRW.test(x)?2:WEAKW.test(x)?1:INTW.test(x)?1:0),0);
+ if(/amore della mia vita|della mia vita|il mio tutto|vita mia|uomo della mia vita/.test(n))sc+=2;
+ if(sc&&aboutDaniele(txt))sc++;
+ return sc>=3?'ok':sc>0?'weak':'none'}
+async function hintFlow(){const h=HINT[ST.t];if(!h)return;
+ say.textContent='Vuoi un indizio sul prossimo regalo?';say.hidden=false;
+ if(!await choose('Vuoi un indizio sul prossimo regalo?','Sì','No')){await line(say,'Va bene, niente spoiler!');return}
+ await line(say,'Allora inserisci la parola magica!');
+ for(let k=0;;k++){
+  say.textContent=k?'Prova ancora...':'Qual è la parola magica?';say.hidden=false;
+  const txt=await askOpt('Inserisci la parola magica','Rinuncio','Invia','Scrivi la parola magica...');
+  if(txt===null){await line(say,'Peccato! Niente indizio per oggi.');return}
+  const v=judge(txt);
+  if(v==='neg'){shake(hm,7,500);await line(say,'Ok, niente indizio per oggi.');return}
+  if(v==='ok'||v==='please'){
+   await line(say,v==='ok'?'Che parola magica meravigliosa! Il Grande Capo approva.':'Visto che me lo chiedi così gentilmente...');
+   await line(say,'Ecco il tuo indizio sul regalo di domani:');
+   await line(say,`«${h}»`);return}
+  await line(say,v==='weak'?'Carino... ma la parola magica deve essere un complimento VERAMENTE importante!':k?'Ancora no...':'Mmh, questa non è la parola magica...');
+  if(!k)await line(say,'Psst... al Grande Capo piacciono tantissimo i complimenti per Daniele.');
+ }
+}
 async function chat(el){
  for(let k=0;;k++){
   const q=k?'Hai qualcos\'altro da chiedermi?':'Hai qualcosa da chiedermi?';
