@@ -1164,7 +1164,7 @@ async function pickAnimal(list){const w=q24(`<p>Su quale animaletto vuoi l'indiz
  const r=await new Promise(r=>{w.querySelectorAll('button').forEach(b=>b.onclick=()=>r(+b.dataset.i));setTimeout(()=>w.querySelector('button').focus({preventScroll:true}),200)});w.remove();return r}
 async function hintFlow(){
  const t=ST.t,list=[];for(let d=20;d<=23;d++){if(ST.opened.includes(d))continue;const i=ORDER[d-20];if(i in HINTA)list.push(i)}
- if(!list.length||t>24)return;
+ if(!list.length||t>21)return;
  const u=hintUsed();
  if(u){await line(say,u.i!=null?`L'indizio di oggi l'hai già avuto: era ${SUL[u.i]}. Domani potrai chiederne un altro!`:'Per oggi niente più indizi: torna domani!');return}
  say.textContent='Vuoi un indizio?';say.hidden=false;
