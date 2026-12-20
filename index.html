@@ -1135,7 +1135,7 @@ async function askOpt(q,no='No, andiamo!',yes='Chiedi',ph='Scrivi qui...'){const
  const txt=await new Promise(r=>{w.querySelector('form').onsubmit=e=>{e.preventDefault();if(inp.value.trim())r(inp.value.trim())};w.querySelector('.n').onclick=()=>r(null)});inp.blur();w.remove();return txt}
 // ---- indizio sul regalo di oggi (prima dell'estrazione): serve la parola magica (un complimento VERAMENTE importante per Daniele) ----
 // indizi per animaletto (indice in AN): uno solo al giorno
-const HINTA={0:'Qualcuno non si lamenterà più...',1:'Un piccolo aiutante che non ti lascerà mai a terra... soprattutto quando sei fuori casa.',2:'Viaggia sempre in coppia... e ogni tanto uno dei due sparisce misteriosamente.'};
+const HINTA={0:'Qualcuno non si lamenterà più...',1:'Un piccolo aiutante che non ti lascerà mai a terra.',2:'Viaggia sempre in coppia... e ogni tanto uno dei due sparisce misteriosamente.'};
 const SUL={0:'sulla scimmietta',1:'sul koala',2:"sull'orsetto"};
 let HMEM=null;const HKEY='pinguino-indizio';
 const hintUsed=()=>{let m=HMEM;if(!PROVA)try{m=JSON.parse(localStorage.getItem(HKEY)||'null')}catch(e){}return m&&m.d===ST.t?m:null};
