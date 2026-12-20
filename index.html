@@ -1136,7 +1136,6 @@ async function askOpt(q,no='No, andiamo!',yes='Chiedi',ph='Scrivi qui...'){const
 // ---- indizio sul regalo di oggi (prima dell'estrazione): serve la parola magica (un complimento VERAMENTE importante per Daniele) ----
 // indizi per animaletto (indice in AN): uno solo al giorno
 const HINTA={0:'Qualcuno non si lamenterà più...',1:'Un piccolo aiutante che non ti lascerà mai a terra... soprattutto quando sei fuori casa.',2:'Viaggia sempre in coppia... e ogni tanto uno dei due sparisce misteriosamente.'};
-const HINTB={0:'Qualcuno non si lamenterà più... e quel qualcuno è proprio Daniele! Sarà un regalo da usare un po\' anche insieme a lui.',1:'Quando il tuo telefono sarà stanco morto, ci penserà lui a rimetterlo in piedi, ovunque tu sia.',2:'Viaggia sempre in coppia, ama il calore e passerà le giornate vicinissimo ai tuoi piedini.'};
 const SUL={0:'sulla scimmietta',1:'sul koala',2:"sull'orsetto"};
 let HMEM=null;const HKEY='pinguino-indizio';
 const hintUsed=()=>{let m=HMEM;if(!PROVA)try{m=JSON.parse(localStorage.getItem(HKEY)||'null')}catch(e){}return m&&m.d===ST.t?m:null};
@@ -1185,10 +1184,9 @@ async function hintFlow(){
   if(v==='neg'){useHint(null);shake(hm,7,500);await line(say,'Ok, niente indizio per oggi.');return}
   if(v==='bubi'){
    useHint(i);await party();
-   await line(say,'BUBI!!! È la parola giusta! La più magica di tutte!');
-   await line(say,'Per una parola così ti meriti un indizio ancora migliore...');
-   await line(say,`Ecco il tuo super indizio ${SUL[i]}:`);
-   await line(say,`«${HINTB[i]}»`);return}
+   await line(say,'Bravissima, ti meriti un indizio!');
+   await line(say,`Ecco il tuo indizio ${SUL[i]}:`);
+   await line(say,`«${HINTA[i]}»`);return}
   if(v==='ok'||v==='please'){
    useHint(i);
    await line(say,v==='ok'?'Che parola magica meravigliosa! Il Grande Capo approva.':'Visto che me lo chiedi così gentilmente...');
