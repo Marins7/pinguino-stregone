@@ -1149,12 +1149,8 @@ function judge(txt){const n=norm(txt),w=n.split(' ').filter(Boolean);
  if(w.some(x=>/^bu+b+i+$/.test(x)))return 'bubi';
  if(w.some(x=>NEGW.test(x))||/non mi piace|non lo sopporto|non lo amo|lo odio/.test(n))return 'neg';
  for(let i=0;i<w.length;i++)if(w[i]==='non'&&w.slice(i+1,i+4).some(x=>STRW.test(x)||WEAKW.test(x)))return 'neg';
- if(/troms|norveg|norway|norge|pinguin|penguin/.test(n))return 'ok';
- if(/per ?favore|ti prego|\bpf\b|\bplease\b|ti supplico|\bdai dai\b|\bpls\b/.test(n))return 'please';
- let sc=w.reduce((a,x)=>a+(STRW.test(x)?2:WEAKW.test(x)?1:INTW.test(x)?1:0),0);
- if(/amore della mia vita|della mia vita|il mio tutto|vita mia|uomo della mia vita/.test(n))sc+=2;
- if(sc&&aboutDaniele(txt))sc++;
- return sc>=3?'ok':sc>0?'weak':'none'}
+ if(/troms|polo ?nord|polonord|renn/.test(n))return 'ok';
+ return 'none'}
 // festa: lo stregone salta ed esulta, e con lui tutti i pinguini
 async function party(){
  talk('BUBI!!!');hs.classList.add('ex');hm.animate([{translate:'0 0'},{translate:'0 -28%',offset:.4},{translate:'0 0'}],{duration:R?1:560,iterations:3,easing:'ease-out'});
@@ -1183,18 +1179,14 @@ async function hintFlow(){
   if(txt===null){useHint(null);await line(say,'Peccato! Niente indizio per oggi.');return}
   const v=judge(txt);
   if(v==='neg'){useHint(null);shake(hm,7,500);await line(say,'Ok, niente indizio per oggi.');return}
-  if(v==='bubi'){
-   useHint(i);await party();
-   await line(say,'Bravissima, ti meriti un indizio!');
-   await line(say,`Ecco il tuo indizio ${SUL[i]}:`);
-   await line(say,`«${HINTA[i]}»`);return}
-  if(v==='ok'||v==='please'){
+  if(v==='bubi'){await line(say,'Mi dispiace, ma il Grande Capo ha deciso che ogni giorno la parola è diversa.');continue}
+  if(v==='ok'){
    useHint(i);
-   await line(say,v==='ok'?'Che parola magica meravigliosa! Il Grande Capo approva.':'Visto che me lo chiedi così gentilmente...');
+   await line(say,'Che parola magica meravigliosa! Il Grande Capo approva.');
    await line(say,`Ecco il tuo indizio ${SUL[i]}:`);
    await line(say,`«${HINTA[i]}»`);return}
-  await line(say,v==='weak'?'Carino... ma la parola magica deve essere un complimento VERAMENTE importante!':k?'Ancora no...':'Mmh, questa non è la parola magica...');
-  if(!k)await line(say,'Psst... al Grande Capo piacciono tantissimo i complimenti per Daniele.');
+  await line(say,k?'Ancora no...':'Mmh, questa non è la parola magica...');
+  if(!k)await line(say,'Psst... pensa a qualcosa di freddo, molto freddo...');
  }
 }
 async function chat(el){
