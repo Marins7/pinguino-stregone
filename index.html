@@ -1165,28 +1165,28 @@ async function pickAnimal(list){const w=q24(`<p>Su quale animaletto vuoi l'indiz
 async function hintFlow(){
  const t=ST.t,list=[];for(let d=20;d<=23;d++){if(ST.opened.includes(d))continue;const i=ORDER[d-20];if(i in HINTA)list.push(i)}
  if(!list.length||t>21)return;
- const u=hintUsed();
- if(u){await line(say,u.i!=null?`L'indizio di oggi l'hai già avuto: era ${SUL[u.i]}. Domani potrai chiederne un altro!`:'Per oggi niente più indizi: torna domani!');return}
  say.textContent='Vuoi un indizio?';say.hidden=false;
  if(!await choose('Vuoi un indizio su un regalo?','Sì','No')){await line(say,'Va bene, niente spoiler!');return}
- say.textContent='Su quale animaletto?';say.hidden=false;
- const i=await pickAnimal(list);
- await line(say,`Un indizio ${SUL[i]}? Ricorda: ne puoi avere solo uno al giorno.`);
- await line(say,'Allora inserisci la parola magica!');
- for(let k=0;;k++){
-  say.textContent=k?'Prova ancora...':'Qual è la parola magica?';say.hidden=false;
-  const txt=await askOpt('Inserisci la parola magica','Rinuncio','Invia','Scrivi la parola magica...');
-  if(txt===null){useHint(null);await line(say,'Peccato! Niente indizio per oggi.');return}
-  const v=judge(txt);
-  if(v==='neg'){useHint(null);shake(hm,7,500);await line(say,'Ok, niente indizio per oggi.');return}
-  if(v==='bubi'){await line(say,'Mi dispiace, ma il Grande Capo ha deciso che ogni giorno la parola è diversa.');continue}
-  if(v==='ok'){
-   useHint(i);
-   await line(say,'Che parola magica meravigliosa! Il Grande Capo approva.');
-   await line(say,`Ecco il tuo indizio ${SUL[i]}:`);
-   await line(say,`«${HINTA[i]}»`);return}
-  await line(say,k?'Ancora no...':'Mmh, questa non è la parola magica...');
-  if(!k)await line(say,'Psst... pensa a qualcosa di freddo, molto freddo...');
+ for(;;){
+  say.textContent='Su quale animaletto?';say.hidden=false;
+  const i=await pickAnimal(list);
+  await line(say,`Un indizio ${SUL[i]}? Allora inserisci la parola magica!`);
+  for(let k=0;;k++){
+   say.textContent=k?'Prova ancora...':'Qual è la parola magica?';say.hidden=false;
+   const txt=await askOpt('Inserisci la parola magica','Rinuncio','Invia','Scrivi la parola magica...');
+   if(txt===null){await line(say,'Peccato! Niente indizio.');return}
+   const v=judge(txt);
+   if(v==='neg'){shake(hm,7,500);await line(say,'Ok, niente indizio.');return}
+   if(v==='bubi'){await line(say,'Mi dispiace, ma il Grande Capo ha deciso che ogni giorno la parola è diversa.');continue}
+   if(v==='ok'){
+    await line(say,'Che parola magica meravigliosa! Il Grande Capo approva.');
+    await line(say,`Ecco il tuo indizio ${SUL[i]}:`);
+    await line(say,`«${HINTA[i]}»`);break}
+   await line(say,k?'Ancora no...':'Mmh, questa non è la parola magica...');
+   if(!k)await line(say,'Psst... pensa a qualcosa di freddo, molto freddo...');
+  }
+  say.textContent='Vuoi un altro indizio?';say.hidden=false;
+  if(!await choose('Vuoi un altro indizio?','Sì','No'))return;
  }
 }
 async function chat(el){
