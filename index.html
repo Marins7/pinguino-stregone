@@ -983,8 +983,7 @@ async function enterIgloo(){
    await line(isay,"L'animaletto ti dice quale regalo aprire quel giorno.");
    if(past)await line(isay,'Sul tavolo ci sono già i regali dei giorni passati: sono tutti tuoi!');
   }
-  if(t===21)await phoneCall();
-  await line(isay,PROMPT[t]);
+  if(!(t===21&&await phoneCall()))await line(isay,PROMPT[t]);
   }
   italk('');await magic();await openOrb(true);
   const i=ORDER[t-20];
@@ -1317,6 +1316,7 @@ async function phoneCall(){
  await anim(g,[{transform:'translate(80px,42px) rotate(-12deg)'},{transform:'translate(88px,76px)'},{transform:'translate(88px,76px)',opacity:0}],{duration:R?1:700});
  g.remove();
  await line(isay,'Mi dispiace, ma non posso.');
+ await line(isay,"Fai finta di niente, continuiamo con l'estrazione!");return true
 }
 async function bringMissed(){const m=ST.missed;
  const g=document.createElement('span');g.className='grr';g.textContent='!!';ipw.append(g);
