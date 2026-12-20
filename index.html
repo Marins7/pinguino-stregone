@@ -237,7 +237,6 @@ h2{font:700 clamp(36px,8vw,52px)/1.05 'Mountains of Christmas',Georgia,serif;mar
 #ipw{position:absolute;transform-origin:50% 100%}
 #ip{display:block;width:100%;height:auto;overflow:visible;transform-origin:50% 100%}
 #isay{position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);width:max-content;max-width:min(260px,72vw);background:#fff;color:var(--ink);font-weight:800;font-size:15px;line-height:1.3;padding:10px 14px;border-radius:16px;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.3);animation:pop .3s cubic-bezier(.2,1.4,.4,1);z-index:2}
-#isay .mum{filter:blur(3.5px);user-select:none}
 #ip .ph{transform-box:fill-box;transform-origin:center}
 #isay::after{content:'';position:absolute;top:100%;left:50%;margin-left:-8px;border:8px solid transparent;border-top-color:#fff}
 
@@ -1313,9 +1312,8 @@ async function phoneCall(){
  vibe();
  await anim(g,[{transform:'translate(88px,76px)'},{transform:'translate(80px,42px) rotate(-12deg)'}],{duration:R?1:600,easing:'ease-out'});
  g.removeAttribute('transform');
- for(const m of ['Pronto?','Sì, Capo... certo, Capo.','No, no, non le ho detto niente!','Mhm... mhm... ho capito.','Va bene. Agli ordini, Capo!']){
-  isay.innerHTML=`<span class="mum">${m}</span>`;isay.hidden=false;await wait(R?1:1500)}
  italk('');
+ for(let k=0;k<4;k++){ipw.animate([{translate:'0 0'},{translate:'0 -3%'},{translate:'0 0'},{translate:'0 -2%'},{translate:'0 0'}],{duration:R?1:900});await wait(R?1:1800)}
  await anim(g,[{transform:'translate(80px,42px) rotate(-12deg)'},{transform:'translate(88px,76px)'},{transform:'translate(88px,76px)',opacity:0}],{duration:R?1:700});
  g.remove();
  await line(isay,'Mi dispiace, ma non posso.');
