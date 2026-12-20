@@ -201,6 +201,7 @@ h2{font:700 clamp(36px,8vw,52px)/1.05 'Mountains of Christmas',Georgia,serif;mar
 .grr{position:absolute;right:10%;top:-6%;z-index:3;font:700 clamp(34px,9vw,54px)/1 'Mountains of Christmas',Georgia,serif;color:#d62839;-webkit-text-stroke:2px #fff;paint-order:stroke;text-shadow:0 2px 8px rgba(0,0,0,.25);pointer-events:none}
 .q24 .anim button{display:flex;align-items:center;justify-content:center;gap:12px}
 .q24 .anim img{width:40px;height:40px;object-fit:contain;border-radius:50%;background:#fff}
+.zap.party{font-size:26px;width:26px;height:26px;margin:-13px 0 0 -13px;line-height:26px;text-shadow:0 1px 3px rgba(0,0,0,.45),0 0 10px rgba(255,255,255,.8)}
 .huh{position:absolute;left:2%;top:8%;z-index:3;font:700 clamp(40px,11vw,64px)/1 'Mountains of Christmas',Georgia,serif;color:#5b3fd0;-webkit-text-stroke:2px #fff;paint-order:stroke;text-shadow:0 2px 8px rgba(0,0,0,.25);pointer-events:none}
 .ocap .n{font:800 .82em Nunito,system-ui,sans-serif;letter-spacing:.02em}
 .ocap small{display:block;margin-top:6px;font:700 15px/1.3 Nunito,system-ui,sans-serif;color:#d9ccff;text-shadow:none}
@@ -1135,6 +1136,7 @@ async function askOpt(q,no='No, andiamo!',yes='Chiedi',ph='Scrivi qui...'){const
 // ---- indizio sul regalo di oggi (prima dell'estrazione): serve la parola magica (un complimento VERAMENTE importante per Daniele) ----
 // indizi per animaletto (indice in AN): uno solo al giorno
 const HINTA={0:'Qualcuno non si lamenterà più...',1:'Un piccolo aiutante che non ti lascerà mai a terra... soprattutto quando sei fuori casa.',2:'Viaggia sempre in coppia... e ogni tanto uno dei due sparisce misteriosamente.'};
+const HINTB={0:'Qualcuno non si lamenterà più... e quel qualcuno è proprio Daniele! Sarà un regalo da usare un po\' anche insieme a lui.',1:'Quando il tuo telefono sarà stanco morto, ci penserà lui a rimetterlo in piedi, ovunque tu sia.',2:'Viaggia sempre in coppia, ama il calore e passerà le giornate vicinissimo ai tuoi piedini.'};
 const SUL={0:'sulla scimmietta',1:'sul koala',2:"sull'orsetto"};
 let HMEM=null;const HKEY='pinguino-indizio';
 const hintUsed=()=>{let m=HMEM;if(!PROVA)try{m=JSON.parse(localStorage.getItem(HKEY)||'null')}catch(e){}return m&&m.d===ST.t?m:null};
@@ -1144,6 +1146,7 @@ const STRW=/miglior|perfett|meraviglios|fantastic|stupend|^unic|straordinari|inc
 const WEAKW=/bell|brav|carin|simpatic|dolc|gentil|intelligent|^fig|buon|forte|tener|pucci|coccol|premuros|generos|sexy|affascinant|elegant|divertent|special|amore|tesoro|cuore|^ama$|^amo|innamorat/;
 const INTW=/^(piu|molto|tantissimo|super|mondo|universo|sempre|infinitamente|davvero|veramente|troppo|assoluto|galassia|eterno|intero|tutto)$/;
 function judge(txt){const n=norm(txt),w=n.split(' ').filter(Boolean);
+ if(w.some(x=>/^bu+b+i+$/.test(x)))return 'bubi';
  if(w.some(x=>NEGW.test(x))||/non mi piace|non lo sopporto|non lo amo|lo odio/.test(n))return 'neg';
  for(let i=0;i<w.length;i++)if(w[i]==='non'&&w.slice(i+1,i+4).some(x=>STRW.test(x)||WEAKW.test(x)))return 'neg';
  if(/troms|norveg|norway|norge|pinguin|penguin/.test(n))return 'ok';
@@ -1152,10 +1155,19 @@ function judge(txt){const n=norm(txt),w=n.split(' ').filter(Boolean);
  if(/amore della mia vita|della mia vita|il mio tutto|vita mia|uomo della mia vita/.test(n))sc+=2;
  if(sc&&aboutDaniele(txt))sc++;
  return sc>=3?'ok':sc>0?'weak':'none'}
+// festa: lo stregone salta ed esulta, e con lui tutti i pinguini
+async function party(){
+ talk('BUBI!!!');hs.classList.add('ex');hm.animate([{translate:'0 0'},{translate:'0 -28%',offset:.4},{translate:'0 0'}],{duration:R?1:560,iterations:3,easing:'ease-out'});
+ flock.forEach((p,k)=>{p.classList.add('ex');p.animate([{translate:'0 0'},{translate:'0 -22%',offset:.4},{translate:'0 0'}],{duration:R?1:480,delay:k*40%400,iterations:4,easing:'ease-out'})});
+ const h=hero.getBoundingClientRect(),cx=h.left+h.width/2,cy=h.top+h.height*.3;
+ for(let n=0;n<26;n++){const z=document.createElement('span');z.className='zap party';z.textContent=n%3?'✦':'★';z.style.zIndex=480;z.style.color=['#ffcf3f','#ff5d73','#4cc9f0','#7ae582'][n%4];z.style.left=cx+'px';z.style.top=cy+'px';document.body.append(z);
+  const a=rnd(0,Math.PI*2),r=rnd(80,200);z.animate([{transform:'scale(.3)',opacity:1},{transform:`translate(${Math.cos(a)*r}px,${Math.sin(a)*r}px) scale(1.4)`,opacity:0}],{duration:R?1:1200,delay:n*30,easing:'ease-out',fill:'forwards'}).finished.then(()=>z.remove())}
+ await wait(1700);hs.classList.remove('ex');flock.forEach(p=>p.classList.remove('ex'));
+}
 async function pickAnimal(list){const w=q24(`<p>Su quale animaletto vuoi l'indizio?</p><div class="cbtns col anim">${list.map(i=>`<button type="button" data-i="${i}"><img src="${AN[i][2]}" alt="">${AN[i][0]}</button>`).join('')}</div>`);
  const r=await new Promise(r=>{w.querySelectorAll('button').forEach(b=>b.onclick=()=>r(+b.dataset.i));setTimeout(()=>w.querySelector('button').focus({preventScroll:true}),200)});w.remove();return r}
 async function hintFlow(){
- const t=ST.t,list=[];for(let d=Math.max(20,t);d<=23;d++){if(d===t&&ST.done)continue;const i=ORDER[d-20];if(i in HINTA)list.push(i)}
+ const t=ST.t,list=[];for(let d=20;d<=23;d++){if(ST.opened.includes(d))continue;const i=ORDER[d-20];if(i in HINTA)list.push(i)}
  if(!list.length||t>24)return;
  const u=hintUsed();
  if(u){await line(say,u.i!=null?`L'indizio di oggi l'hai già avuto: era ${SUL[u.i]}. Domani potrai chiederne un altro!`:'Per oggi niente più indizi: torna domani!');return}
@@ -1171,6 +1183,12 @@ async function hintFlow(){
   if(txt===null){useHint(null);await line(say,'Peccato! Niente indizio per oggi.');return}
   const v=judge(txt);
   if(v==='neg'){useHint(null);shake(hm,7,500);await line(say,'Ok, niente indizio per oggi.');return}
+  if(v==='bubi'){
+   useHint(i);await party();
+   await line(say,'BUBI!!! È la parola giusta! La più magica di tutte!');
+   await line(say,'Per una parola così ti meriti un indizio ancora migliore...');
+   await line(say,`Ecco il tuo super indizio ${SUL[i]}:`);
+   await line(say,`«${HINTB[i]}»`);return}
   if(v==='ok'||v==='please'){
    useHint(i);
    await line(say,v==='ok'?'Che parola magica meravigliosa! Il Grande Capo approva.':'Visto che me lo chiedi così gentilmente...');
