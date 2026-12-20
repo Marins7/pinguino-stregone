@@ -1130,8 +1130,8 @@ async function answer(txt,mode,el=isay){
 async function askOpt(q,no='No, andiamo!',yes='Chiedi',ph='Scrivi qui...'){const w=q24(`<p>${q}</p><form><input type="text" maxlength="120" autocomplete="off" aria-label="${q}" placeholder="${ph}"><div class="cbtns"><button type="button" class="n">${no}</button><button type="submit" class="red" disabled>${yes}</button></div></form>`);
  const inp=w.querySelector('input'),btn=w.querySelector('button[type=submit]');inp.oninput=()=>btn.disabled=!inp.value.trim();setTimeout(()=>inp.focus(),250);
  const txt=await new Promise(r=>{w.querySelector('form').onsubmit=e=>{e.preventDefault();if(inp.value.trim())r(inp.value.trim())};w.querySelector('.n').onclick=()=>r(null)});inp.blur();w.remove();return txt}
-// ---- indizio sul regalo di domani: serve la parola magica (un complimento VERAMENTE importante per Daniele) ----
-const HINT={20:'Qualcuno non si lamenterà più...',21:'Domani arriva un piccolo aiutante che non ti lascerà mai a terra... soprattutto quando sei fuori casa.',22:'Il regalo di domani viaggia sempre in coppia... e ogni tanto uno dei due sparisce misteriosamente.'};
+// ---- indizio sul regalo di oggi (prima dell'estrazione): serve la parola magica (un complimento VERAMENTE importante per Daniele) ----
+const HINT={21:'Qualcuno non si lamenterà più...',22:'Oggi arriva un piccolo aiutante che non ti lascerà mai a terra... soprattutto quando sei fuori casa.',23:'Il regalo di oggi viaggia sempre in coppia... e ogni tanto uno dei due sparisce misteriosamente.'};
 const NEGW=/brutt|stupid|scem|cretin|idiot|antipatic|odio|cattiv|pessim|schif|cagare|sfigat|noios|pirla|coglion|stronz|tonto|ciccion|grass|sciocc|deficient|imbecill|insopportabil|fastidios|rompi|palle|egoist|bugiard|tirchi|puzz|orribil|terribil|odios|merd|vaff|fanculo|mostro|cesso|scars|incapac|inutil|ridicol|sfigato|lento|pesante|antipatico|falso|traditor/;
 const STRW=/miglior|perfett|meraviglios|fantastic|stupend|^unic|straordinari|incredibil|magnific|eccezional|^amo$|^adoro|genio|divin|angelo|bellissim|^top$|favolos|spettacolar|grandios|eccellent|princip|^re$|insostituibil|leggend|idolo|eroe|fenomen|^mito$|strafigo|bravissim|dolcissim|intelligentissim|fighissim|unico/;
 const WEAKW=/bell|brav|carin|simpatic|dolc|gentil|intelligent|^fig|buon|forte|tener|pucci|coccol|premuros|generos|sexy|affascinant|elegant|divertent|special|amore|tesoro|cuore|^ama$|^amo|innamorat/;
@@ -1144,7 +1144,7 @@ function judge(txt){const n=norm(txt),w=n.split(' ').filter(Boolean);
  if(/amore della mia vita|della mia vita|il mio tutto|vita mia|uomo della mia vita/.test(n))sc+=2;
  if(sc&&aboutDaniele(txt))sc++;
  return sc>=3?'ok':sc>0?'weak':'none'}
-async function hintFlow(){const h=HINT[ST.t];if(!h)return;
+async function hintFlow(){const h=HINT[ST.t];if(!h||ST.done)return;
  say.textContent='Vuoi un indizio sul prossimo regalo?';say.hidden=false;
  if(!await choose('Vuoi un indizio sul prossimo regalo?','Sì','No')){await line(say,'Va bene, niente spoiler!');return}
  await line(say,'Allora inserisci la parola magica!');
@@ -1156,7 +1156,7 @@ async function hintFlow(){const h=HINT[ST.t];if(!h)return;
   if(v==='neg'){shake(hm,7,500);await line(say,'Ok, niente indizio per oggi.');return}
   if(v==='ok'||v==='please'){
    await line(say,v==='ok'?'Che parola magica meravigliosa! Il Grande Capo approva.':'Visto che me lo chiedi così gentilmente...');
-   await line(say,'Ecco il tuo indizio sul regalo di domani:');
+   await line(say,'Ecco il tuo indizio sul regalo di oggi:');
    await line(say,`«${h}»`);return}
   await line(say,v==='weak'?'Carino... ma la parola magica deve essere un complimento VERAMENTE importante!':k?'Ancora no...':'Mmh, questa non è la parola magica...');
   if(!k)await line(say,'Psst... al Grande Capo piacciono tantissimo i complimenti per Daniele.');
