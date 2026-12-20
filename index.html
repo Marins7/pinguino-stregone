@@ -199,6 +199,8 @@ h2{font:700 clamp(36px,8vw,52px)/1.05 'Mountains of Christmas',Georgia,serif;mar
 .mute{position:fixed;left:max(12px,env(safe-area-inset-left));top:max(12px,env(safe-area-inset-top));z-index:500;width:42px;height:42px;border:0;border-radius:50%;background:rgba(255,255,255,.85);color:#2a2346;display:grid;place-items:center;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.25);-webkit-tap-highlight-color:transparent}
 .mute svg{width:22px;height:22px}.mute:focus-visible{outline:3px solid #ffd978;outline-offset:2px}
 .grr{position:absolute;right:10%;top:-6%;z-index:3;font:700 clamp(34px,9vw,54px)/1 'Mountains of Christmas',Georgia,serif;color:#d62839;-webkit-text-stroke:2px #fff;paint-order:stroke;text-shadow:0 2px 8px rgba(0,0,0,.25);pointer-events:none}
+.q24 .anim button{display:flex;align-items:center;justify-content:center;gap:12px}
+.q24 .anim img{width:40px;height:40px;object-fit:contain;border-radius:50%;background:#fff}
 .huh{position:absolute;left:2%;top:8%;z-index:3;font:700 clamp(40px,11vw,64px)/1 'Mountains of Christmas',Georgia,serif;color:#5b3fd0;-webkit-text-stroke:2px #fff;paint-order:stroke;text-shadow:0 2px 8px rgba(0,0,0,.25);pointer-events:none}
 .ocap .n{font:800 .82em Nunito,system-ui,sans-serif;letter-spacing:.02em}
 .ocap small{display:block;margin-top:6px;font:700 15px/1.3 Nunito,system-ui,sans-serif;color:#d9ccff;text-shadow:none}
@@ -779,20 +781,20 @@ async function arrive(){
  flock.forEach(p=>{setTimeout(()=>{p.classList.add('ex');setTimeout(()=>p.classList.remove('ex'),1400)},rnd(600,1800))});
  await moveTo('translate(0px,2%) scale(1.15)',3200);
  const {t,done,back}=ST;
- if(t>24){for(const l of ['Ciao Asia, buon Natale!','Ti ho tenuto da parte tutti i tuoi regali.'])await line(say,l);await chat(say);await hintFlow();await line(say,'Seguimi nell\'igloo magico!');talk('');goIn();return}
- if(done){for(const l of ['Bentornata, Asia!','Il regalo di oggi l\'hai già riscattato: è sul tavolo che ti aspetta.'])await line(say,l);await chat(say);await hintFlow();await line(say,'Vieni, entriamo!');talk('');goIn();return}
+ if(t>24){for(const l of ['Ciao Asia, buon Natale!','Ti ho tenuto da parte tutti i tuoi regali.'])await line(say,l);await hintFlow();await line(say,'Seguimi nell\'igloo magico!');talk('');goIn();return}
+ if(done){for(const l of ['Bentornata, Asia!','Il regalo di oggi l\'hai già riscattato: è sul tavolo che ti aspetta.'])await line(say,l);await hintFlow();await line(say,'Vieni, entriamo!');talk('');goIn();return}
  if(back){
   await line(say,{21:'Bentornata, Asia!',22:'Eccoti di nuovo, Asia!',23:'Ciao Asia, che bello rivederti!',24:'Asia! Oggi è il grande giorno!'}[t]);
-  if(ST.missed.length){await scold();await chat(say);await hintFlow();await line(say,'Seguimi, andiamo!');talk('');goIn();return}
+  if(ST.missed.length){await scold();await hintFlow();await line(say,'Seguimi, andiamo!');talk('');goIn();return}
   await line(say,'Sei qui per riscattare il tuo regalo giornaliero, vero?');
   await line(say,ST.opened.includes(t-1)?`Ieri la sfera ti ha mostrato ${nameOf(ORDER[t-21])}: chissà chi uscirà oggi!`:'Chissà chi uscirà oggi dalla sfera!');
-  await chat(say);await hintFlow();
+  await hintFlow();
   await line(say,'Seguimi, andiamo!');talk('');goIn();return}
  await line(say,'Ciao Asia, sono il pinguino stregone!');
  if(t===24)await line(say,'Oggi è il grande giorno!');
  await line(say,'Sei stata inviata al Polo Nord dal tuo fidanzato per scoprire il futuro del tuo calendario.');
  await scold();
- await chat(say);await hintFlow();
+ await hintFlow();
  await line(say,'Seguimi!');
  talk('');goIn();
 }
@@ -1131,7 +1133,12 @@ async function askOpt(q,no='No, andiamo!',yes='Chiedi',ph='Scrivi qui...'){const
  const inp=w.querySelector('input'),btn=w.querySelector('button[type=submit]');inp.oninput=()=>btn.disabled=!inp.value.trim();setTimeout(()=>inp.focus(),250);
  const txt=await new Promise(r=>{w.querySelector('form').onsubmit=e=>{e.preventDefault();if(inp.value.trim())r(inp.value.trim())};w.querySelector('.n').onclick=()=>r(null)});inp.blur();w.remove();return txt}
 // ---- indizio sul regalo di oggi (prima dell'estrazione): serve la parola magica (un complimento VERAMENTE importante per Daniele) ----
-const HINT={21:'Qualcuno non si lamenterà più...',22:'Oggi arriva un piccolo aiutante che non ti lascerà mai a terra... soprattutto quando sei fuori casa.',23:'Il regalo di oggi viaggia sempre in coppia... e ogni tanto uno dei due sparisce misteriosamente.'};
+// indizi per animaletto (indice in AN): uno solo al giorno
+const HINTA={0:'Qualcuno non si lamenterà più...',1:'Un piccolo aiutante che non ti lascerà mai a terra... soprattutto quando sei fuori casa.',2:'Viaggia sempre in coppia... e ogni tanto uno dei due sparisce misteriosamente.'};
+const SUL={0:'sulla scimmietta',1:'sul koala',2:"sull'orsetto"};
+let HMEM=null;const HKEY='pinguino-indizio';
+const hintUsed=()=>{let m=HMEM;if(!PROVA)try{m=JSON.parse(localStorage.getItem(HKEY)||'null')}catch(e){}return m&&m.d===ST.t?m:null};
+const useHint=i=>{HMEM={d:ST.t,i};if(!PROVA)try{localStorage.setItem(HKEY,JSON.stringify(HMEM))}catch(e){}};
 const NEGW=/brutt|stupid|scem|cretin|idiot|antipatic|odio|cattiv|pessim|schif|cagare|sfigat|noios|pirla|coglion|stronz|tonto|ciccion|grass|sciocc|deficient|imbecill|insopportabil|fastidios|rompi|palle|egoist|bugiard|tirchi|puzz|orribil|terribil|odios|merd|vaff|fanculo|mostro|cesso|scars|incapac|inutil|ridicol|sfigato|lento|pesante|antipatico|falso|traditor/;
 const STRW=/miglior|perfett|meraviglios|fantastic|stupend|^unic|straordinari|incredibil|magnific|eccezional|^amo$|^adoro|genio|divin|angelo|bellissim|^top$|favolos|spettacolar|grandios|eccellent|princip|^re$|insostituibil|leggend|idolo|eroe|fenomen|^mito$|strafigo|bravissim|dolcissim|intelligentissim|fighissim|unico/;
 const WEAKW=/bell|brav|carin|simpatic|dolc|gentil|intelligent|^fig|buon|forte|tener|pucci|coccol|premuros|generos|sexy|affascinant|elegant|divertent|special|amore|tesoro|cuore|^ama$|^amo|innamorat/;
@@ -1139,25 +1146,36 @@ const INTW=/^(piu|molto|tantissimo|super|mondo|universo|sempre|infinitamente|dav
 function judge(txt){const n=norm(txt),w=n.split(' ').filter(Boolean);
  if(w.some(x=>NEGW.test(x))||/non mi piace|non lo sopporto|non lo amo|lo odio/.test(n))return 'neg';
  for(let i=0;i<w.length;i++)if(w[i]==='non'&&w.slice(i+1,i+4).some(x=>STRW.test(x)||WEAKW.test(x)))return 'neg';
+ if(/troms|norveg|norway|norge|pinguin|penguin/.test(n))return 'ok';
  if(/per ?favore|ti prego|\bpf\b|\bplease\b|ti supplico|\bdai dai\b|\bpls\b/.test(n))return 'please';
  let sc=w.reduce((a,x)=>a+(STRW.test(x)?2:WEAKW.test(x)?1:INTW.test(x)?1:0),0);
  if(/amore della mia vita|della mia vita|il mio tutto|vita mia|uomo della mia vita/.test(n))sc+=2;
  if(sc&&aboutDaniele(txt))sc++;
  return sc>=3?'ok':sc>0?'weak':'none'}
-async function hintFlow(){const h=HINT[ST.t];if(!h||ST.done)return;
- say.textContent='Vuoi un indizio sul prossimo regalo?';say.hidden=false;
- if(!await choose('Vuoi un indizio sul prossimo regalo?','Sì','No')){await line(say,'Va bene, niente spoiler!');return}
+async function pickAnimal(list){const w=q24(`<p>Su quale animaletto vuoi l'indizio?</p><div class="cbtns col anim">${list.map(i=>`<button type="button" data-i="${i}"><img src="${AN[i][2]}" alt="">${AN[i][0]}</button>`).join('')}</div>`);
+ const r=await new Promise(r=>{w.querySelectorAll('button').forEach(b=>b.onclick=()=>r(+b.dataset.i));setTimeout(()=>w.querySelector('button').focus({preventScroll:true}),200)});w.remove();return r}
+async function hintFlow(){
+ const t=ST.t,list=[];for(let d=Math.max(20,t);d<=23;d++){if(d===t&&ST.done)continue;const i=ORDER[d-20];if(i in HINTA)list.push(i)}
+ if(!list.length||t>24)return;
+ const u=hintUsed();
+ if(u){await line(say,u.i!=null?`L'indizio di oggi l'hai già avuto: era ${SUL[u.i]}. Domani potrai chiederne un altro!`:'Per oggi niente più indizi: torna domani!');return}
+ say.textContent='Vuoi un indizio?';say.hidden=false;
+ if(!await choose('Vuoi un indizio su un regalo?','Sì','No')){await line(say,'Va bene, niente spoiler!');return}
+ say.textContent='Su quale animaletto?';say.hidden=false;
+ const i=await pickAnimal(list);
+ await line(say,`Un indizio ${SUL[i]}? Ricorda: ne puoi avere solo uno al giorno.`);
  await line(say,'Allora inserisci la parola magica!');
  for(let k=0;;k++){
   say.textContent=k?'Prova ancora...':'Qual è la parola magica?';say.hidden=false;
   const txt=await askOpt('Inserisci la parola magica','Rinuncio','Invia','Scrivi la parola magica...');
-  if(txt===null){await line(say,'Peccato! Niente indizio per oggi.');return}
+  if(txt===null){useHint(null);await line(say,'Peccato! Niente indizio per oggi.');return}
   const v=judge(txt);
-  if(v==='neg'){shake(hm,7,500);await line(say,'Ok, niente indizio per oggi.');return}
+  if(v==='neg'){useHint(null);shake(hm,7,500);await line(say,'Ok, niente indizio per oggi.');return}
   if(v==='ok'||v==='please'){
+   useHint(i);
    await line(say,v==='ok'?'Che parola magica meravigliosa! Il Grande Capo approva.':'Visto che me lo chiedi così gentilmente...');
-   await line(say,'Ecco il tuo indizio sul regalo di oggi:');
-   await line(say,`«${h}»`);return}
+   await line(say,`Ecco il tuo indizio ${SUL[i]}:`);
+   await line(say,`«${HINTA[i]}»`);return}
   await line(say,v==='weak'?'Carino... ma la parola magica deve essere un complimento VERAMENTE importante!':k?'Ancora no...':'Mmh, questa non è la parola magica...');
   if(!k)await line(say,'Psst... al Grande Capo piacciono tantissimo i complimenti per Daniele.');
  }
