@@ -1185,8 +1185,7 @@ async function hintFlow(){
    await line(say,k?'Ancora no...':'Mmh, questa non è la parola magica...');
    if(!k)await line(say,'Psst... pensa a qualcosa di freddo, molto freddo...');
   }
-  say.textContent='Vuoi un altro indizio?';say.hidden=false;
-  if(!await choose('Vuoi un altro indizio?','Sì','No'))return;
+  return
  }
 }
 async function chat(el){
