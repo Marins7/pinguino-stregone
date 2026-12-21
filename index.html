@@ -294,6 +294,8 @@ h2{font:700 clamp(36px,8vw,52px)/1.05 'Mountains of Christmas',Georgia,serif;mar
 #xray .scr.dead{background:#050505}#xray .scr.dead>svg{opacity:.15}
 .smoke{position:fixed;z-index:184;width:42px;height:42px;border-radius:50%;background:radial-gradient(#9a9a9a,rgba(120,120,120,0) 70%);pointer-events:none}
 .spark{position:fixed;z-index:184;width:6px;height:6px;border-radius:50%;background:#fff3a0;box-shadow:0 0 8px 3px #ffb020;pointer-events:none}
+.ovis{position:fixed;z-index:310;border-radius:50%;overflow:hidden;display:grid;place-items:center;pointer-events:none;background:radial-gradient(circle at 45% 40%,rgba(255,255,255,.95),rgba(232,222,255,.85) 55%,rgba(185,162,255,.4) 80%,rgba(185,162,255,0));box-shadow:0 0 24px 6px rgba(200,180,255,.6)}
+.ovis img{width:92%;height:92%;object-fit:contain}
 </style>
 </head>
 <body>
@@ -928,7 +930,7 @@ const FATTO=new URLSearchParams(location.search).has('fatto');
 const loadOpened=()=>{if(PROVA){const t=todayN();return [20,21,22,23,24].filter(d=>(d<t&&!SALT.includes(d))||(FATTO&&d===t))}try{return JSON.parse(localStorage.getItem(SKEY)||'[]').filter(d=>d>=20&&d<=24)}catch(e){return []}};
 const markOpened=d=>{const o=PROVA?[...ST.opened]:loadOpened();if(!o.includes(d)){o.push(d);if(!PROVA)try{localStorage.setItem(SKEY,JSON.stringify(o))}catch(e){}}ST.opened=o};
 const ST={};
-function initST(){const t=todayN(),opened=loadOpened();const done=t>=20&&t<24&&opened.includes(t);Object.assign(ST,{t,opened,done,back:t>=21&&t<=24&&opened.some(d=>d<t),missed:t>=21&&t<=24&&!done?[20,21,22,23].filter(d=>d<t&&!opened.includes(d)):[]})}
+function initST(){if(PROVA&&todayN()===22){const a=ORDER[1];ORDER[1]=ORDER[2];ORDER[2]=a}const t=todayN(),opened=loadOpened();const done=t>=20&&t<24&&opened.includes(t);Object.assign(ST,{t,opened,done,back:t>=21&&t<=24&&opened.some(d=>d<t),missed:t>=21&&t<=24&&!done?[20,21,22,23].filter(d=>d<t&&!opened.includes(d)):[]})}
 const isMissed=d=>ST.missed.includes(+d);
 const READY=syncTime().then(()=>{setProva();initST();initNut();watchDay()});
 window.pinguinoOra=()=>({giorno:ST.t,vera:now().toLocaleString('it-IT',{timeZone:'Europe/Rome'}),telefono:new Date().toLocaleString('it-IT'),scarto_min:Math.round(SOFF/60000)});
@@ -1039,7 +1041,8 @@ async function enterIgloo(){
   }
   if(!(t===21&&await phoneCall()))await line(isay,PROMPT[t]);
   }
-  italk('');await magic();await openOrb(true);
+  italk('');await magic();
+  if(PROVA&&t===22)await orbVision(t);else await openOrb(true);
   const i=ORDER[t-20];
   await line(isay,REACT[i]);
   await giveGift(t);
@@ -1060,6 +1063,40 @@ async function magic(){
 }
 
 let tick=0;
+
+// ===== prova del 22: l'animaletto compare dentro la sfera, senza zoom =====
+async function orbVision(t){
+ const br=ball.getBoundingClientRect(),r=br.width*49/120,cx=br.left+br.width/2,cy=br.top+br.height*60/142;
+ const v=document.createElement('div');v.className='ovis';
+ Object.assign(v.style,{left:`${cx-r}px`,top:`${cy-r}px`,width:`${2*r}px`,height:`${2*r}px`});
+ document.body.append(v);
+ const show=async src=>{v.innerHTML=`<img src="${src}" alt="">`;const im=v.firstChild;
+  await anim(im,[{opacity:0,transform:'scale(.3) rotate(-20deg)',filter:'blur(6px)'},{opacity:1,transform:'scale(1.08)',filter:'blur(0)',offset:.7},{opacity:1,transform:'none',filter:'blur(0)'}],{duration:R?1:900,easing:'ease-out'});return im};
+ await anim(v,[{opacity:0},{opacity:1}],{duration:R?1:500});
+ // prima compare il pinguino...
+ const p=await show(AN[4][2]);
+ await wait(2000);
+ // ...lo stregone si stranisce
+ italk('?!');shake(ipw,4,500);await wait(R?1:900);
+ await line(isay,'Ma... non è possibile!');
+ italk('');
+ // botta alla sfera
+ const bx=cx-(ipw.getBoundingClientRect().left+ipw.getBoundingClientRect().width/2);
+ await anim(ipw,[{translate:'0 0',rotate:'0deg'},{translate:`${Math.sign(bx)*-4}% -6%`,rotate:`${Math.sign(bx)*-8}deg`,offset:.4},{translate:`${Math.sign(bx)*8}% 2%`,rotate:`${Math.sign(bx)*10}deg`,offset:.7},{translate:'0 0',rotate:'0deg'}],{duration:R?1:700,easing:'ease-in-out'});
+ ipw.getAnimations().forEach(a=>a.cancel());
+ italk('BONK!');
+ ball.animate([0,1,2,3,4,5,6].map(i=>({translate:i===6?'0 0':`${i%2?-5:5}px ${i%3?-2:2}px`})),{duration:R?1:500});
+ v.animate([0,1,2,3,4,5,6].map(i=>({translate:i===6?'0 0':`${i%2?-5:5}px ${i%3?-2:2}px`})),{duration:R?1:500});
+ for(let n=0;n<10;n++){const z=document.createElement('span');z.className='zap';z.textContent='✦';z.style.left=cx+'px';z.style.top=cy+'px';document.body.append(z);
+  const a=rnd(0,Math.PI*2),d=rnd(30,80);z.animate([{transform:'scale(.3)',opacity:1},{transform:`translate(${Math.cos(a)*d}px,${Math.sin(a)*d}px) scale(1.1)`,opacity:0}],{duration:R?1:700,easing:'ease-out',fill:'forwards'}).finished.then(()=>z.remove())}
+ await anim(p,[{opacity:1,filter:'blur(0)'},{opacity:0,filter:'blur(8px)',transform:'scale(.6) rotate(30deg)'}],{duration:R?1:500});
+ italk('');await wait(R?1:500);
+ // ecco la scimmietta
+ await show(AN[ORDER[t-20]][2]);
+ await wait(R?1:1600);
+ markOpened(t);
+ await anim(v,[{opacity:1},{opacity:0}],{duration:R?1:600});v.remove();
+}
 async function openOrb(extract){
  const t=todayN(),box=orb.querySelector('.obox'),gl=orb.querySelector('.oglass'),cap=orb.querySelector('.ocap'),slots=orb.querySelector('.oslots'),x=orb.querySelector('.oclose');
  const nextD=[20,21,22,23,24].find(d=>d>t);
