@@ -1000,7 +1000,7 @@ async function enterIgloo(){
  const {t}=ST,past=[20,21,22,23,24].filter(d=>d<t).length;
  const PROMPT={20:'Vediamo cosa ha in serbo la sfera...',21:'Vediamo chi esce oggi...',22:'La sfera si sta già agitando...',23:'Guarda bene dentro la sfera...',24:"La sfera custodisce l'ultimo segreto..."};
  const BYE={20:'Ecco a te! Torna domani per il prossimo regalo.',21:'Ecco a te! Torna domani per il prossimo regalo.',22:'Ecco a te! Torna domani per il prossimo regalo.',23:"Ecco a te! Domani c'è l'ultimo segreto.",24:'Ecco a te! Buon Natale, Asia!'};
- const REACT={4:'Un pinguino... ehi, ma quello sono io da piccolo!',3:'Muuu! Oggi tocca alla mucca!',0:'Ah, la scimmietta! Penso proprio che questo regalo piacerà più a Daniele...',1:'Un koala! Tenerissimo e un po\' dormiglione.',2:'Un orsetto! Pronto per un abbraccio.','-1':'Un punto di domanda... anche la mia sfera sa mantenere un segreto!'};
+ const REACT={4:'Un pinguino... ehi, ma quello sono io da piccolo!',3:'Muuu! Oggi tocca alla mucca!',0:'Ah, la scimmietta! Penso proprio che questo regalo piacerà più a Daniele...',1:'Ecco il koala... chissà perché ha dato problemi allo scanner!',2:'Un orsetto! Pronto per un abbraccio.','-1':'Un punto di domanda... anche la mia sfera sa mantenere un segreto!'};
  if(t<20){
   await line(isay,'Eccoci!');
   await line(isay,'Questa è la mia sfera magica: custodisce il futuro del tuo calendario.');
@@ -1031,7 +1031,6 @@ async function enterIgloo(){
    await line(isay,"E adesso, finalmente, l'estrazione di oggi!");
   }else if(ST.back){
    await line(isay,'Eccoci di nuovo!');
-   if(past)await line(isay,past>1?'I regali dei giorni scorsi sono ancora qui, al sicuro.':'Il regalo di ieri è ancora qui, al sicuro.');
   }else{
    await line(isay,'Eccoci!');
    await line(isay,'Questa è la mia sfera magica: custodisce il futuro del tuo calendario.');
