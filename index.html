@@ -1045,7 +1045,7 @@ async function enterIgloo(){
   if(!(t===21&&await phoneCall()))await line(isay,PROMPT[t]);
   }
   italk('');await magic();
-  if(PROVA&&t===22)await orbVision(t);else await openOrb(true);
+  if(t===22)await orbVision(t);else await openOrb(true);
   const i=ORDER[t-20];
   await line(isay,REACT[i]);
   await giveGift(t);
