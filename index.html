@@ -298,11 +298,13 @@ h2{font:700 clamp(36px,8vw,52px)/1.05 'Mountains of Christmas',Georgia,serif;mar
 .ovis img{object-fit:contain}
 
 #game{position:fixed;inset:0;z-index:320;pointer-events:none}
-#game .gpk{position:fixed;filter:drop-shadow(0 8px 8px rgba(0,0,0,.35))}
-#game .gpk svg{display:block;width:100%;height:100%}
+#room .fpk{position:absolute;filter:drop-shadow(0 6px 6px rgba(0,0,0,.3))}
+#room .fpk svg{display:block;width:100%;height:auto}
 .gcard{position:fixed;padding:0;border:0;background:none;perspective:700px;pointer-events:none;font:inherit}
-.gcard .in{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .5s ease-in-out}
-.gcard.down .in{transform:rotateY(180deg)}
+.gcard .in{position:absolute;inset:0;transform-style:preserve-3d;transform:rotateX(38deg);transition:transform .55s cubic-bezier(.4,.1,.3,1)}
+.gcard.down .in{transform:rotateX(38deg) rotateY(180deg)}
+.gcard.lift .in{transform:translateY(-18%) rotateX(20deg) rotateY(180deg) scale(1.1)}
+.gcard.lift:not(.down) .in{transform:translateY(-18%) rotateX(20deg) scale(1.1)}
 .gcard .fr,.gcard .bk{position:absolute;inset:0;border-radius:9px;backface-visibility:hidden;-webkit-backface-visibility:hidden;box-shadow:0 6px 12px rgba(0,0,0,.35)}
 .gcard .fr{background:#fffdf7;border:3px solid #d9a22e;display:grid;place-items:center}
 .gcard .fr img{width:84%;height:84%;object-fit:contain}
@@ -1046,7 +1048,8 @@ async function enterIgloo(){
   const r=t===24?await notice():'';
   if(r==='nut'){await nutScene();return}
   let gm=false;
-  {
+  if(t===23)gm=await cardGame(REACT[ORDER[3]]);
+  else{
   if(ST.missed.length){
    await line(isay,"E adesso, finalmente, l'estrazione di oggi!");
   }else if(ST.back){
@@ -1058,8 +1061,7 @@ async function enterIgloo(){
    await line(isay,"L'animaletto ti dice quale regalo aprire quel giorno.");
    if(past)await line(isay,'Sul tavolo ci sono già i regali dei giorni passati: sono tutti tuoi!');
   }
-  if(t===23)gm=await cardGame(PROMPT[23],REACT[ORDER[3]]);
-  else if(!(t===21&&await phoneCall()))await line(isay,PROMPT[t]);
+  if(!(t===21&&await phoneCall()))await line(isay,PROMPT[t]);
   }
   if(!gm){
   italk('');await magic();
@@ -1592,64 +1594,119 @@ const GH={2:46,4:104};
 const packGift=(i,open)=>{const p=PK[i],H=GH[i],W=H*(p.w+4)/(p.h+4);
  return `<ellipse cx="50" cy="106" rx="${(W/2+6).toFixed(1)}" ry="3.5" fill="#000" opacity=".18"/>`+packSVG(i,`x="${((100-W)/2).toFixed(1)}" y="${(106-H).toFixed(1)}" width="${W.toFixed(1)}" height="${H}"`,open)};
 
-// ===== 23 dicembre: il gioco delle carte (pinguino o orsetto?) =====
-async function cardGame(PROMPT_23,REACT_ORSO){
- await line(isay,'Oggi ho voglia di giocare...');
- if(!await choose('Vuoi fare un gioco?','Sì','No')){await line(isay,'Peccato! Allora usiamo la sfera, come sempre.');await line(isay,PROMPT_23);return false}
- const br=ball.getBoundingClientRect(),bc=br.left+br.width/2,base=br.bottom+innerHeight*.01;
+// ===== 23 dicembre: prima sistema i pacchi e la sfera, poi il gioco delle carte =====
+function placeW(el,p,w){const [X,Y,d]=proj(...p),wu=V.f*w/d,e=el.style;e.left=(X-wu/2)/10+'%';e.width=wu/10+'%';e.bottom=(V.H-Y)/V.H*100+'%';e.zIndex=200-Math.round(d*40);return d}
+async function walkTo(P,ms){const go=pathKF(P);ip.classList.add('walk');await anim(ipw,go.kf,{duration:R?1:Math.max(ms||1600,go.T*1500),easing:'ease-in-out'});ip.classList.remove('walk')}
+const PKW={4:.3,2:.11};
+async function prep23(){
+ const dz=ipw.style.zIndex,cg=$('#cgift'),tree=atAz(17,{d:2.6}),behind=[SEAT[0],0,SEAT[2]+.25];
+ const DROP=[[.4,0,.2],[.66,0,.32]],STAND=[.3,0,.42];
+ // 1) va sotto l'albero a prendere i due pacchi
+ ipw.style.zIndex=100;
+ await walkTo([SEAT,behind,tree]);
+ ip.classList.add('ex');await wait(R?1:500);
+ const W4=40,H4=104,W2=W4*.11/.3*1.6,H2=H4*.2/.8*1.6;
+ cg.innerHTML=packSVG(4,`x="${50-W4-2}" y="${106-H4}" width="${W4}" height="${H4}"`)+packSVG(2,`x="52" y="${106-H2}" width="${W2}" height="${H2}"`);
+ cg.style.visibility='visible';
+ await anim(cg,[{transform:'translateY(40%) scale(.2)',opacity:0},{transform:'translateY(-20%) scale(1.1)',opacity:1,offset:.6},{transform:'none',opacity:1}],{duration:R?1:700,easing:'ease-out'});
+ ip.classList.remove('ex');
+ // 2) li appoggia per terra, uno accanto all'altro, vicino al tavolo
+ await walkTo([tree,[.55,0,.35],STAND]);
+ const PKS={};
+ for(const [i,k] of [[4,0],[2,1]]){const d=document.createElement('div');d.className='fpk';d.innerHTML=packSVG(i,'width="100%" height="100%"');
+  d.setAttribute('role','img');d.setAttribute('aria-label',i===4?'Il pacco alto del pinguino':"Il pacchetto piccolo dell'orsetto");
+  $('#room').append(d);placeW(d,DROP[k],PKW[i]);PKS[i]=d}
+ cg.style.visibility='hidden';
+ for(const d of Object.values(PKS))d.animate([{transform:'translateY(-25%)',opacity:0},{transform:'none',opacity:1}],{duration:R?1:450,easing:'ease-in'});
+ await wait(R?1:600);
+ // 3) torna al tavolo e prende la sfera
+ await walkTo([STAND,[.2,0,.32],behind,SEAT]);
+ ipw.getAnimations().forEach(a=>a.cancel());ipw.style.zIndex=dz;
+ await line(isay,'Un attimo... questa la spostiamo!');italk('');
+ const B0=ball.getBoundingClientRect(),bcx=B0.left+B0.width/2,bcy=B0.top+B0.height/2;
+ ball.style.transformOrigin='50% 50%';
+ const held=()=>{const r=ipw.getBoundingClientRect(),w=r.width*.34;return {x:r.left+r.width*.5-bcx,y:r.top+r.height*.6-bcy,s:w/B0.width}};
+ const T=o=>`translate(${o.x.toFixed(1)}px,${o.y.toFixed(1)}px) scale(${o.s.toFixed(3)})`;
+ ip.classList.add('ex');
+ await anim(ball,[{transform:'none'},{transform:T(held())}],{duration:R?1:600,easing:'ease-out'});
+ ball.getAnimations().forEach(a=>a.cancel());ball.style.transform=T(held());ip.classList.remove('ex');
+ let carry=true;const loop=()=>{if(!carry)return;ball.style.transform=T(held());requestAnimationFrame(loop)};requestAnimationFrame(loop);
+ // 4) la porta sopra il camino
+ const FS=atAz(-4,{inset:.75});
+ ipw.style.zIndex=100;
+ await walkTo([SEAT,behind,[-.15,0,.38],FS]);
+ carry=false;
+ const F=$('#fire').getBoundingClientRect(),tw=F.width*.23/.95,s=tw/B0.width,hh=B0.height*s,by=F.top+F.height*50/240;
+ const tgt={x:F.left+F.width*.68-bcx,y:by-hh*(136/142-.5)-bcy,s};
+ ip.classList.add('ex');
+ const cur=ball.style.transform;
+ await anim(ball,[{transform:cur},{transform:T({x:(tgt.x+held().x)/2,y:Math.min(tgt.y,held().y)-40,s:(s+held().s)/2})},{transform:T(tgt)}],{duration:R?1:800,easing:'ease-in-out'});
+ ball.getAnimations().forEach(a=>a.cancel());ball.style.transform=T(tgt);ball.style.zIndex=+($('#fire').style.zIndex||100)+1;
+ ip.classList.remove('ex');await wait(R?1:400);
+ // 5) torna al suo posto
+ await walkTo([FS,[-.15,0,.38],behind,SEAT]);
+ ipw.getAnimations().forEach(a=>a.cancel());ipw.style.zIndex=dz;
+ return {PKS,B0};
+}
+async function cardGame(REACT_ORSO){
+ const {PKS,B0}=await prep23();
+ await line(isay,'Oggi facciamo un gioco!');
  const g=document.createElement('div');g.id='game';document.body.append(g);
- // i due pacchi sul tavolo: il pinguino alto 80 cm, l'orsetto piccolo piccolo
- const off=Math.min(innerWidth*.36,br.width*1.9),Hp=Math.min(innerHeight*.34,innerWidth*.6);
- const mk=(i,x,H)=>{const p=PK[i],W=H*(p.w+4)/(p.h+4),d=document.createElement('div');d.className='gpk';
-  Object.assign(d.style,{left:`${x-W/2}px`,top:`${base-H}px`,width:`${W}px`,height:`${H}px`});d.innerHTML=packSVG(i,'width="100%" height="100%"');
-  d.setAttribute('role','img');d.setAttribute('aria-label',i===4?'Il pacco alto del pinguino':"Il pacchetto piccolo dell'orsetto");g.append(d);return d};
- await line(isay,'Evviva! Ecco i due regali che restano...');italk('');
- const pp=mk(4,bc-off,Hp),po=mk(2,bc+off,Hp*.25);
- for(const [d,j] of [[pp,0],[po,1]])await anim(d,[{transform:'translateY(-60vh)',opacity:0},{transform:'translateY(4%)',opacity:1,offset:.8},{transform:'none',opacity:1}],{duration:R?1:700,delay:R?0:j*150,easing:'ease-in'});
- // le due carte, prima scoperte
- const cw=Math.min(innerWidth*.2,innerHeight*.12),ch=cw*1.4,cy=br.bottom+(innerHeight-br.bottom)*.42,dx=cw*.85,SX=[bc-dx,bc+dx];
- const ip0=ipw.getBoundingClientRect();
+ const bc=B0.left+B0.width/2,cw=Math.min(innerWidth*.2,innerHeight*.12),ch=cw*1.4,cy=B0.bottom+(innerHeight-B0.bottom)*.4,dx=cw*.9,SX=[bc-dx,bc+dx];
  const card=(img,k)=>{const c=document.createElement('button');c.type='button';c.className='gcard';c.disabled=true;
   Object.assign(c.style,{width:`${cw}px`,height:`${ch}px`,left:`${SX[k]-cw/2}px`,top:`${cy-ch/2}px`});
   c.innerHTML=`<span class="in"><span class="fr"><img src="${img}" alt=""></span><span class="bk"></span></span>`;c.setAttribute('aria-label','Carta coperta');g.append(c);return c};
- await line(isay,"E queste sono le loro carte: il pinguino e l'orsetto.");italk('');
- const C=[card(AN[4][2],0),card(AN[2][2],1)];let pos=[0,1];
- for(const [c,k] of [[C[0],0],[C[1],1]]){const r=c.getBoundingClientRect();
-  await anim(c,[{transform:`translate(${ip0.left+ip0.width/2-r.left-r.width/2}px,${ip0.top+ip0.height*.6-r.top-r.height/2}px) scale(.3) rotate(-30deg)`,opacity:0},{transform:'none',opacity:1}],{duration:R?1:550,easing:'ease-out'});
+ await line(isay,"Ecco le carte dei due regali che restano: il pinguino e l'orsetto.");italk('');
+ // distribuisce le carte scoperte sul tavolo
+ const ip0=ipw.getBoundingClientRect(),C=[card(AN[4][2],0),card(AN[2][2],1)];
+ C.forEach(c=>c.style.opacity=0);
+ ip.classList.add('ex');
+ for(const c of C){const r=c.getBoundingClientRect();c.style.opacity='';
+  await anim(c,[{transform:`translate(${(ip0.left+ip0.width/2-r.left-r.width/2).toFixed(1)}px,${(ip0.top+ip0.height*.55-r.top-r.height/2).toFixed(1)}px) scale(.35) rotate(-160deg)`,opacity:0},{transform:'translateY(-10%) scale(1.05) rotate(6deg)',opacity:1,offset:.75},{transform:'none',opacity:1}],{duration:R?1:650,easing:'cubic-bezier(.3,.7,.4,1)'});
   c.getAnimations().forEach(a=>a.cancel())}
+ ip.classList.remove('ex');
  await line(isay,'Guardale bene... ora le copro!');italk('');
- C.forEach(c=>c.classList.add('down'));await wait(R?1:900);
+ for(const c of C){c.classList.add('down');await wait(R?1:250)}
+ await wait(R?1:700);
  // le mischia: prima piano, poi sempre più veloce, per 5 secondi
  italk('Occhio alle carte!');
- let tot=0,d=650;
+ let pos=[0,1],tot=0,d=700,n=0;const flap=setInterval(()=>{ip.classList.remove('ex');void ip.offsetWidth;ip.classList.add('ex')},900);ip.classList.add('ex');
  while(tot<5000){
-  const ds=Math.max(55,Math.round(d)),arc=ch*(ds>200?.45:.25);
-  C.forEach(c=>c.classList.toggle('fast',ds<160));
-  await Promise.all(C.map((c,k)=>{const from=SX[pos[k]],to=SX[1-pos[k]],up=pos[k]===0?-1:1;
-   return c.animate([{transform:'translate(0,0)'},{transform:`translate(${(to-from)/2}px,${up*arc}px)`},{transform:`translate(${to-from}px,0)`}],{duration:R?1:ds,easing:'ease-in-out'}).finished.then(a=>{c.style.left=`${to-cw/2}px`;a.cancel()})}));
-  pos=pos.map(p=>1-p);tot+=ds;d*=.84;
+  const ds=Math.max(55,Math.round(d)),feint=n>2&&Math.random()<.25,dep=ch*(ds>250?.22:.12);
+  C.forEach(c=>c.classList.toggle('fast',ds<170));
+  const front=Math.random()<.5?0:1;
+  await Promise.all(C.map((c,k)=>{const from=SX[pos[k]],to=feint?from:SX[1-pos[k]],mid=feint?(SX[0]+SX[1])/2-from:(to-from)/2,fr=k===front;
+   c.style.zIndex=fr?2:1;
+   const kf=[{transform:'translate(0,0) scale(1)'},{transform:`translate(${mid.toFixed(1)}px,${(fr?dep:-dep).toFixed(1)}px) scale(${fr?1.07:.93})`},{transform:`translate(${(to-from).toFixed(1)}px,0) scale(1)`}];
+   return c.animate(kf,{duration:R?1:ds,easing:'ease-in-out'}).finished.then(a=>{c.style.left=`${to-cw/2}px`;a.cancel()})}));
+  if(!feint)pos=pos.map(p=>1-p);tot+=ds;d*=.86;n++;
  }
- C.forEach(c=>c.classList.remove('fast'));
+ clearInterval(flap);ip.classList.remove('ex');
+ C.forEach(c=>{c.classList.remove('fast');c.style.zIndex=''});
+ await wait(R?1:300);
  // fa scegliere: esce sempre l'orsetto
  italk('Scegli una carta!');
  C.forEach(c=>{c.disabled=false;c.classList.add('pick');c.setAttribute('aria-label','Scegli questa carta')});
  const ch1=await new Promise(res=>C.forEach(c=>c.onclick=()=>res(c)));
  C.forEach(c=>{c.disabled=true;c.classList.remove('pick');c.onclick=null});
  const other=C.find(c=>c!==ch1);
- ch1.querySelector('img').src=AN[2][2];other.querySelector('img').src=AN[4][2];
- ch1.classList.remove('down');ch1.setAttribute('aria-label',"Carta dell'orsetto");italk('');
- await anim(ch1,[{transform:'none'},{transform:'translateY(-12%) scale(1.12)'},{transform:'none'}],{duration:R?1:700});
+ ch1.querySelector('img').src=AN[2][2];other.querySelector('img').src=AN[4][2];italk('');
+ ch1.classList.add('lift');await wait(R?1:250);
+ ch1.classList.remove('down');ch1.setAttribute('aria-label',"Carta dell'orsetto");
+ await wait(R?1:600);ch1.classList.remove('lift');
  await wait(R?1:500);other.classList.remove('down');other.setAttribute('aria-label','Carta del pinguino');
- await wait(R?1:600);
+ await wait(R?1:700);
  await line(isay,"L'orsetto! Hai pescato proprio lui!");
  await line(isay,REACT_ORSO);
- // il pacco del pinguino torna sotto l'albero, quello dell'orsetto resta a te
+ // il pacco del pinguino torna sotto l'albero, quello dell'orsetto va sul tavolo
  await line(isay,"Il pacco del pinguino lo rimetto sotto l'albero: è per domani!");italk('');
- await Promise.all([anim(pp,[{transform:'none',opacity:1},{transform:'translate(-10vw,-30%) scale(.5)',opacity:0}],{duration:R?1:900,easing:'ease-in'}),
+ await Promise.all([anim(PKS[4],[{transform:'none',opacity:1},{transform:'translate(40%,-10%) scale(.6)',opacity:0}],{duration:R?1:900,easing:'ease-in'}),
   ...C.map(c=>anim(c,[{opacity:1},{opacity:0}],{duration:R?1:600}))]);
- const tg=giftEl(23),a=po.getBoundingClientRect();tg.style.visibility='visible';const b=tg.getBoundingClientRect();tg.style.visibility='hidden';
- await anim(po,[{transform:'none'},{transform:`translate(${(b.left+b.width/2-a.left-a.width/2).toFixed(1)}px,${(b.bottom-a.bottom).toFixed(1)}px) scale(${(b.height*GH[2]/110/a.height).toFixed(3)})`}],{duration:R?1:900,easing:'ease-in-out'});
- tg.style.visibility='visible';tg.style.zIndex=+tg.style.zIndex+20;g.remove();
+ PKS[4].remove();
+ const po=PKS[2],tg=giftEl(23),a=po.getBoundingClientRect();tg.style.visibility='visible';const b=tg.getBoundingClientRect();tg.style.visibility='hidden';
+ po.style.zIndex=340;
+ await anim(po,[{transform:'none'},{transform:`translate(${((b.left+b.width/2-a.left-a.width/2)/2).toFixed(1)}px,${(Math.min(0,b.bottom-a.bottom)-60).toFixed(1)}px)`},{transform:`translate(${(b.left+b.width/2-a.left-a.width/2).toFixed(1)}px,${(b.bottom-a.bottom).toFixed(1)}px) scale(${(b.height*GH[2]/110/a.height).toFixed(3)})`}],{duration:R?1:1000,easing:'ease-in-out'});
+ tg.style.visibility='visible';tg.style.zIndex=+tg.style.zIndex+20;po.remove();g.remove();
  markOpened(23);
  return true;
 }
