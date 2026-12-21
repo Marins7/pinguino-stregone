@@ -296,6 +296,21 @@ h2{font:700 clamp(36px,8vw,52px)/1.05 'Mountains of Christmas',Georgia,serif;mar
 .spark{position:fixed;z-index:184;width:6px;height:6px;border-radius:50%;background:#fff3a0;box-shadow:0 0 8px 3px #ffb020;pointer-events:none}
 .ovis{position:fixed;z-index:310;border-radius:50%;overflow:hidden;display:grid;place-items:center;pointer-events:none;background:radial-gradient(circle at 45% 40%,rgba(255,255,255,.95),rgba(232,222,255,.85) 55%,rgba(185,162,255,.4) 80%,rgba(185,162,255,0));box-shadow:0 0 24px 6px rgba(200,180,255,.6)}
 .ovis img{object-fit:contain}
+
+#game{position:fixed;inset:0;z-index:320;pointer-events:none}
+#game .gpk{position:fixed;filter:drop-shadow(0 8px 8px rgba(0,0,0,.35))}
+#game .gpk svg{display:block;width:100%;height:100%}
+.gcard{position:fixed;padding:0;border:0;background:none;perspective:700px;pointer-events:none;font:inherit}
+.gcard .in{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .5s ease-in-out}
+.gcard.down .in{transform:rotateY(180deg)}
+.gcard .fr,.gcard .bk{position:absolute;inset:0;border-radius:9px;backface-visibility:hidden;-webkit-backface-visibility:hidden;box-shadow:0 6px 12px rgba(0,0,0,.35)}
+.gcard .fr{background:#fffdf7;border:3px solid #d9a22e;display:grid;place-items:center}
+.gcard .fr img{width:84%;height:84%;object-fit:contain}
+.gcard .bk{transform:rotateY(180deg);background:radial-gradient(circle,#ffd978 0 14%,transparent 15%),repeating-linear-gradient(45deg,#d62839 0 7px,#b81f2f 7px 14px);border:3px solid #ffd978}
+.gcard.fast{filter:blur(1.5px)}
+.gcard.pick{pointer-events:auto;cursor:pointer;animation:gpick 1s ease-in-out infinite}
+.gcard:focus-visible{outline:3px solid #fff;outline-offset:3px;border-radius:10px}
+@keyframes gpick{50%{transform:translateY(-6px);filter:drop-shadow(0 0 10px #ffe9a8)}}
 </style>
 </head>
 <body>
@@ -967,7 +982,7 @@ ${i<0?'<text x="72" y="86" text-anchor="middle" font-size="30" font-weight="800"
 let KGN=0;
 const koalaGift=open=>{const n=++KGN,k=KPKG.replace(/^<svg[^>]*>|<\/svg>$/g,'').replaceAll('kpat','gpat'+n).replaceAll('kshd','gshd'+n);
  return `<ellipse cx="50" cy="106" rx="44" ry="4" fill="#000" opacity=".18"/><g transform="translate(8 20) scale(.4375)">${k}</g>${open?'<path d="M10 22l7 7 7-6 7 7 7-6 7 7 7-6 7 7 7-6 7 7 7-6 7 6V20H10z" fill="#fff6ea" stroke="#e7cdb8" stroke-width="1"/>':''}`};
-const giftSVG=(i,open)=>i===1?koalaGift(open):open?`<g transform="rotate(38 90 46)"><rect x="8" y="32" width="84" height="18" rx="4" fill="#e8434f"/><rect x="44" y="32" width="12" height="18" fill="#ffd978"/>
+const giftSVG=(i,open)=>i===1?koalaGift(open):(i===2||i===4)?packGift(i,open):open?`<g transform="rotate(38 90 46)"><rect x="8" y="32" width="84" height="18" rx="4" fill="#e8434f"/><rect x="44" y="32" width="12" height="18" fill="#ffd978"/>
 <path d="M50 32C40 14 22 16 26 26C29 33 42 33 50 32ZM50 32C60 14 78 16 74 26C71 33 58 33 50 32Z" fill="#ffc94a" stroke="#d9a22e" stroke-width="1.5"/><circle cx="50" cy="31" r="5" fill="#ffd978" stroke="#d9a22e" stroke-width="1.5"/></g>
 <path d="M14 50h72v52a4 4 0 0 1-4 4H18a4 4 0 0 1-4-4z" fill="#d62839"/><path d="M14 44L86 44L86 54L14 54Z" fill="#6e0b16"/>
 <path d="M18 46l6-9 5 8 6-10 6 9 5-8 6 10 5-9 6 9 5-8 6 9 5-7" fill="#fff8ee" stroke="#e9dccb" stroke-width="1" stroke-linejoin="round"/>
@@ -1030,6 +1045,7 @@ async function enterIgloo(){
   if(ST.missed.length)await bringMissed();
   const r=t===24?await notice():'';
   if(r==='nut'){await nutScene();return}
+  let gm=false;
   {
   if(ST.missed.length){
    await line(isay,"E adesso, finalmente, l'estrazione di oggi!");
@@ -1042,13 +1058,16 @@ async function enterIgloo(){
    await line(isay,"L'animaletto ti dice quale regalo aprire quel giorno.");
    if(past)await line(isay,'Sul tavolo ci sono già i regali dei giorni passati: sono tutti tuoi!');
   }
-  if(!(t===21&&await phoneCall()))await line(isay,PROMPT[t]);
+  if(t===23)gm=await cardGame(PROMPT[23],REACT[ORDER[3]]);
+  else if(!(t===21&&await phoneCall()))await line(isay,PROMPT[t]);
   }
+  if(!gm){
   italk('');await magic();
   if(t===22)await orbVision(t);else await openOrb(true);
   const i=ORDER[t-20];
   await line(isay,REACT[i]);
   await giveGift(t);
+  }
   italk(BYE[t]);
  }
  IDLE=true;
@@ -1551,6 +1570,88 @@ async function koalaRoom(){
  await line(say,'Eccoti! Lo scanner del koala si è rotto di nuovo, vero?');
  await line(say,'Succede sempre sul più bello... il Grande Capo dice che è destino!');
  await line(say,'A domani, Asia!');talk('');
+}
+
+// ===== pacchi incartati con la carta rosa (stesso disegno del pacco del koala) =====
+let PKN=0;
+const labPath=(x,y,W,H,r)=>`M${x+r} ${y}H${x+W-r}A${r} ${r} 0 0 0 ${x+W} ${y+r}V${y+H-r}A${r} ${r} 0 0 0 ${x+W-r} ${y+H}H${x+r}A${r} ${r} 0 0 0 ${x} ${y+H-r}V${y+r}A${r} ${r} 0 0 0 ${x+r} ${y}Z`;
+// w,h: misure del pacco; img: figura dell'etichetta (ir = larghezza/altezza); sc: grandezza dei biscottini; ly: centro dell'etichetta in altezza
+function pkgSVG(w,h,img,ir,sc,ly,attrs='',open=false){
+ const n=++PKN,lw=Math.min(w*.56,h*.33),lh=lw/.78,lx=(w-lw)/2,y0=h*ly-lh/2,r=lw*.08,i=lw*.07;
+ const bw=lw-2*i-lw*.12,bh=lh-2*i-lw*.12;let iw=bw,ih=bw/ir;if(ih>bh){ih=bh;iw=bh*ir}
+ const tile=KPKG.slice(KPKG.indexOf('>',KPKG.indexOf('<pattern'))+1,KPKG.indexOf('</pattern>'));
+ return `<svg ${attrs} viewBox="0 0 ${w+4} ${h+4}"><defs><pattern id="pp${n}" width="100" height="100" patternUnits="userSpaceOnUse" patternTransform="rotate(-8) scale(${sc})">${tile}</pattern><linearGradient id="ps${n}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".12"/></linearGradient></defs>
+ <rect x="4" y="4" width="${w}" height="${h}" rx="3" fill="#d98aa3"/><rect width="${w}" height="${h}" rx="3" fill="url(#pp${n})"/><rect width="${w}" height="${h}" rx="3" fill="url(#ps${n})"/>
+ <path d="${labPath(lx,y0,lw,lh,r)}" fill="#fdfcf8" filter="drop-shadow(0 1px 1.5px rgba(0,0,0,.25))"/><path d="${labPath(lx+i,y0+i,lw-2*i,lh-2*i,r*.8)}" fill="none" stroke="#222" stroke-width="${(lw*.022).toFixed(2)}"/>
+ <image href="${img}" x="${(lx+(lw-iw)/2).toFixed(1)}" y="${(y0+(lh-ih)/2).toFixed(1)}" width="${iw.toFixed(1)}" height="${ih.toFixed(1)}"/>
+ ${open?`<path d="M0 0${Array.from({length:12},(_,k)=>`L${((k+.5)*w/12).toFixed(1)} ${(h*.05).toFixed(1)}L${((k+1)*w/12).toFixed(1)} 0`).join('')}Z" fill="#fff6ea" stroke="#e7cdb8" stroke-width="1"/>`:''}</svg>`}
+// orsetto: pacchetto piccolo (calzini); pinguino: rettangolo alto 80 cm
+const PK={2:{w:110,h:200,img:'carte/orsetto.webp',ir:400/631,sc:.8,ly:.5},4:{w:75,h:200,img:'carte/pinguino.webp',ir:400/409,sc:.55,ly:.3}};
+const packSVG=(i,attrs,open)=>{const p=PK[i];return pkgSVG(p.w,p.h,p.img,p.ir,p.sc,p.ly,attrs,open)};
+const GH={2:46,4:104};
+const packGift=(i,open)=>{const p=PK[i],H=GH[i],W=H*(p.w+4)/(p.h+4);
+ return `<ellipse cx="50" cy="106" rx="${(W/2+6).toFixed(1)}" ry="3.5" fill="#000" opacity=".18"/>`+packSVG(i,`x="${((100-W)/2).toFixed(1)}" y="${(106-H).toFixed(1)}" width="${W.toFixed(1)}" height="${H}"`,open)};
+
+// ===== 23 dicembre: il gioco delle carte (pinguino o orsetto?) =====
+async function cardGame(PROMPT_23,REACT_ORSO){
+ await line(isay,'Oggi ho voglia di giocare...');
+ if(!await choose('Vuoi fare un gioco?','Sì','No')){await line(isay,'Peccato! Allora usiamo la sfera, come sempre.');await line(isay,PROMPT_23);return false}
+ const br=ball.getBoundingClientRect(),bc=br.left+br.width/2,base=br.bottom+innerHeight*.01;
+ const g=document.createElement('div');g.id='game';document.body.append(g);
+ // i due pacchi sul tavolo: il pinguino alto 80 cm, l'orsetto piccolo piccolo
+ const off=Math.min(innerWidth*.36,br.width*1.9),Hp=Math.min(innerHeight*.34,innerWidth*.6);
+ const mk=(i,x,H)=>{const p=PK[i],W=H*(p.w+4)/(p.h+4),d=document.createElement('div');d.className='gpk';
+  Object.assign(d.style,{left:`${x-W/2}px`,top:`${base-H}px`,width:`${W}px`,height:`${H}px`});d.innerHTML=packSVG(i,'width="100%" height="100%"');
+  d.setAttribute('role','img');d.setAttribute('aria-label',i===4?'Il pacco alto del pinguino':"Il pacchetto piccolo dell'orsetto");g.append(d);return d};
+ await line(isay,'Evviva! Ecco i due regali che restano...');italk('');
+ const pp=mk(4,bc-off,Hp),po=mk(2,bc+off,Hp*.25);
+ for(const [d,j] of [[pp,0],[po,1]])await anim(d,[{transform:'translateY(-60vh)',opacity:0},{transform:'translateY(4%)',opacity:1,offset:.8},{transform:'none',opacity:1}],{duration:R?1:700,delay:R?0:j*150,easing:'ease-in'});
+ // le due carte, prima scoperte
+ const cw=Math.min(innerWidth*.2,innerHeight*.12),ch=cw*1.4,cy=br.bottom+(innerHeight-br.bottom)*.42,dx=cw*.85,SX=[bc-dx,bc+dx];
+ const ip0=ipw.getBoundingClientRect();
+ const card=(img,k)=>{const c=document.createElement('button');c.type='button';c.className='gcard';c.disabled=true;
+  Object.assign(c.style,{width:`${cw}px`,height:`${ch}px`,left:`${SX[k]-cw/2}px`,top:`${cy-ch/2}px`});
+  c.innerHTML=`<span class="in"><span class="fr"><img src="${img}" alt=""></span><span class="bk"></span></span>`;c.setAttribute('aria-label','Carta coperta');g.append(c);return c};
+ await line(isay,"E queste sono le loro carte: il pinguino e l'orsetto.");italk('');
+ const C=[card(AN[4][2],0),card(AN[2][2],1)];let pos=[0,1];
+ for(const [c,k] of [[C[0],0],[C[1],1]]){const r=c.getBoundingClientRect();
+  await anim(c,[{transform:`translate(${ip0.left+ip0.width/2-r.left-r.width/2}px,${ip0.top+ip0.height*.6-r.top-r.height/2}px) scale(.3) rotate(-30deg)`,opacity:0},{transform:'none',opacity:1}],{duration:R?1:550,easing:'ease-out'});
+  c.getAnimations().forEach(a=>a.cancel())}
+ await line(isay,'Guardale bene... ora le copro!');italk('');
+ C.forEach(c=>c.classList.add('down'));await wait(R?1:900);
+ // le mischia: prima piano, poi sempre più veloce, per 5 secondi
+ italk('Occhio alle carte!');
+ let tot=0,d=650;
+ while(tot<5000){
+  const ds=Math.max(55,Math.round(d)),arc=ch*(ds>200?.45:.25);
+  C.forEach(c=>c.classList.toggle('fast',ds<160));
+  await Promise.all(C.map((c,k)=>{const from=SX[pos[k]],to=SX[1-pos[k]],up=pos[k]===0?-1:1;
+   return c.animate([{transform:'translate(0,0)'},{transform:`translate(${(to-from)/2}px,${up*arc}px)`},{transform:`translate(${to-from}px,0)`}],{duration:R?1:ds,easing:'ease-in-out'}).finished.then(a=>{c.style.left=`${to-cw/2}px`;a.cancel()})}));
+  pos=pos.map(p=>1-p);tot+=ds;d*=.84;
+ }
+ C.forEach(c=>c.classList.remove('fast'));
+ // fa scegliere: esce sempre l'orsetto
+ italk('Scegli una carta!');
+ C.forEach(c=>{c.disabled=false;c.classList.add('pick');c.setAttribute('aria-label','Scegli questa carta')});
+ const ch1=await new Promise(res=>C.forEach(c=>c.onclick=()=>res(c)));
+ C.forEach(c=>{c.disabled=true;c.classList.remove('pick');c.onclick=null});
+ const other=C.find(c=>c!==ch1);
+ ch1.querySelector('img').src=AN[2][2];other.querySelector('img').src=AN[4][2];
+ ch1.classList.remove('down');ch1.setAttribute('aria-label',"Carta dell'orsetto");italk('');
+ await anim(ch1,[{transform:'none'},{transform:'translateY(-12%) scale(1.12)'},{transform:'none'}],{duration:R?1:700});
+ await wait(R?1:500);other.classList.remove('down');other.setAttribute('aria-label','Carta del pinguino');
+ await wait(R?1:600);
+ await line(isay,"L'orsetto! Hai pescato proprio lui!");
+ await line(isay,REACT_ORSO);
+ // il pacco del pinguino torna sotto l'albero, quello dell'orsetto resta a te
+ await line(isay,"Il pacco del pinguino lo rimetto sotto l'albero: è per domani!");italk('');
+ await Promise.all([anim(pp,[{transform:'none',opacity:1},{transform:'translate(-10vw,-30%) scale(.5)',opacity:0}],{duration:R?1:900,easing:'ease-in'}),
+  ...C.map(c=>anim(c,[{opacity:1},{opacity:0}],{duration:R?1:600}))]);
+ const tg=giftEl(23),a=po.getBoundingClientRect();tg.style.visibility='visible';const b=tg.getBoundingClientRect();tg.style.visibility='hidden';
+ await anim(po,[{transform:'none'},{transform:`translate(${(b.left+b.width/2-a.left-a.width/2).toFixed(1)}px,${(b.bottom-a.bottom).toFixed(1)}px) scale(${(b.height*GH[2]/110/a.height).toFixed(3)})`}],{duration:R?1:900,easing:'ease-in-out'});
+ tg.style.visibility='visible';tg.style.zIndex=+tg.style.zIndex+20;g.remove();
+ markOpened(23);
+ return true;
 }
 async function bringMissed(){const m=ST.missed;
  const g=document.createElement('span');g.className='grr';g.textContent='!!';ipw.append(g);
