@@ -1009,15 +1009,16 @@ async function enterIgloo(){
  tableGifts();
  const door=atAz(-29,{inset:.25}),dz=ipw.style.zIndex;
  const deer=atAz(-21,{d:2.45}),back=[deer[0]+.45,0,deer[2]+.42];
- const {T,pts,len,kf}=pathKF([door,back,[SEAT[0],0,SEAT[2]],SEAT],true);
+ const g23=ST.t===23&&!ST.done&&!ST.missed.length,TREE=atAz(17,{d:2.6});
+ const {T,pts,len,kf}=pathKF(g23?[door,back,atAz(2,{d:2.3}),TREE]:[door,back,[SEAT[0],0,SEAT[2]],SEAT],true);
  const dur=R?1:Math.max(3400,T*1500);
  ip.classList.add('walk');ipw.style.visibility='';ipw.style.zIndex=95;
  const front=pts.findIndex(p=>p[2]<deer[2]-.25);
- setTimeout(()=>ipw.style.zIndex=dz,dur*len[Math.max(front,1)]/T);
+ if(!g23)setTimeout(()=>ipw.style.zIndex=dz,dur*len[Math.max(front,1)]/T);
  await anim(ipw,kf,{duration:dur,easing:'linear'});
- ipw.getAnimations().forEach(a=>a.cancel());
- ipw.style.zIndex=dz;ip.classList.remove('walk');
- await anim(ipw,[{transform:'none'},{transform:'translateY(-22%)',offset:.45},{transform:'translateY(5%)'}],{duration:650,easing:'ease-out'});
+ if(!g23){ipw.getAnimations().forEach(a=>a.cancel());ipw.style.zIndex=dz}
+ ip.classList.remove('walk');
+ if(!g23)await anim(ipw,[{transform:'none'},{transform:'translateY(-22%)',offset:.45},{transform:'translateY(5%)'}],{duration:650,easing:'ease-out'});
  const {t}=ST,past=[20,21,22,23,24].filter(d=>d<t).length;
  const PROMPT={20:'Vediamo cosa ha in serbo la sfera...',21:'Vediamo chi esce oggi...',22:'La sfera si sta già agitando...',23:'Guarda bene dentro la sfera...',24:"La sfera custodisce l'ultimo segreto..."};
  const BYE={20:'Ecco a te! Torna domani per il prossimo regalo.',21:'Ecco a te! Torna domani per il prossimo regalo.',22:'Ecco a te! Torna domani per il prossimo regalo.',23:"Ecco a te! Domani c'è l'ultimo segreto.",24:'Ecco a te! Buon Natale, Asia!'};
@@ -1048,7 +1049,7 @@ async function enterIgloo(){
   const r=t===24?await notice():'';
   if(r==='nut'){await nutScene();return}
   let gm=false;
-  if(t===23)gm=await cardGame(REACT[ORDER[3]]);
+  if(t===23)gm=await cardGame(REACT[ORDER[3]],g23?dz:null);
   else{
   if(ST.missed.length){
    await line(isay,"E adesso, finalmente, l'estrazione di oggi!");
@@ -1598,12 +1599,12 @@ const packGift=(i,open)=>{const p=PK[i],H=GH[i],W=H*(p.w+4)/(p.h+4);
 function placeW(el,p,w){const [X,Y,d]=proj(...p),wu=V.f*w/d,e=el.style;e.left=(X-wu/2)/10+'%';e.width=wu/10+'%';e.bottom=(V.H-Y)/V.H*100+'%';e.zIndex=200-Math.round(d*40);return d}
 async function walkTo(P,ms){const go=pathKF(P);ip.classList.add('walk');await anim(ipw,go.kf,{duration:R?1:Math.max(ms||1600,go.T*1500),easing:'ease-in-out'});ip.classList.remove('walk')}
 const PKW={4:.3,2:.11};
-async function prep23(){
- const dz=ipw.style.zIndex,cg=$('#cgift'),tree=atAz(17,{d:2.6}),behind=[SEAT[0],0,SEAT[2]+.25];
+async function prep23(atTree){
+ const dz=atTree!=null?atTree:ipw.style.zIndex,cg=$('#cgift'),tree=atAz(17,{d:2.6}),behind=[SEAT[0],0,SEAT[2]+.25];
  const DROP=[[.4,0,.2],[.66,0,.32]],STAND=[.3,0,.42];
  // 1) va sotto l'albero a prendere i due pacchi
  ipw.style.zIndex=100;
- await walkTo([SEAT,behind,tree]);
+ if(atTree==null)await walkTo([SEAT,behind,tree]);
  ip.classList.add('ex');await wait(R?1:500);
  const W4=40,H4=104,W2=W4*.11/.3*1.6,H2=H4*.2/.8*1.6;
  cg.innerHTML=packSVG(4,`x="${50-W4-2}" y="${106-H4}" width="${W4}" height="${H4}"`)+packSVG(2,`x="52" y="${106-H2}" width="${W2}" height="${H2}"`);
@@ -1648,8 +1649,8 @@ async function prep23(){
  ipw.getAnimations().forEach(a=>a.cancel());ipw.style.zIndex=dz;
  return {PKS,B0};
 }
-async function cardGame(REACT_ORSO){
- const {PKS,B0}=await prep23();
+async function cardGame(REACT_ORSO,atTree){
+ const {PKS,B0}=await prep23(atTree);
  await line(isay,'Oggi facciamo un gioco!');
  const g=document.createElement('div');g.id='game';document.body.append(g);
  const bc=B0.left+B0.width/2,cw=Math.min(innerWidth*.2,innerHeight*.12),ch=cw*1.4,cy=B0.bottom+(innerHeight-B0.bottom)*.4,dx=cw*.9,SX=[bc-dx,bc+dx];
