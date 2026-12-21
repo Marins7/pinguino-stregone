@@ -963,7 +963,11 @@ const nameOf=i=>i<0?'un segreto':AN[i][1];
 const giftTag=i=>`<path d="M53 34Q66 46 70 58" stroke="#f4ede3" stroke-width="1.6" fill="none"/>
 <circle cx="72" cy="76" r="24" fill="#fff" stroke="#ffc94a" stroke-width="3.5"/>
 ${i<0?'<text x="72" y="86" text-anchor="middle" font-size="30" font-weight="800" fill="#5b3fd0" font-family="Georgia,serif">?</text>':`<image href="${AN[i][2]}" x="53" y="57" width="38" height="38" preserveAspectRatio="xMidYMid meet"/>`}`;
-const giftSVG=(i,open)=>open?`<g transform="rotate(38 90 46)"><rect x="8" y="32" width="84" height="18" rx="4" fill="#e8434f"/><rect x="44" y="32" width="12" height="18" fill="#ffd978"/>
+// il regalo del koala e' il pacchetto rosa quadrato della casetta del koala
+let KGN=0;
+const koalaGift=open=>{const n=++KGN,k=KPKG.replace(/^<svg[^>]*>|<\/svg>$/g,'').replaceAll('kpat','gpat'+n).replaceAll('kshd','gshd'+n);
+ return `<ellipse cx="50" cy="106" rx="44" ry="4" fill="#000" opacity=".18"/><g transform="translate(8 20) scale(.4375)">${k}</g>${open?'<path d="M10 22l7 7 7-6 7 7 7-6 7 7 7-6 7 7 7-6 7 7 7-6 7 6V20H10z" fill="#fff6ea" stroke="#e7cdb8" stroke-width="1"/>':''}`};
+const giftSVG=(i,open)=>i===1?koalaGift(open):open?`<g transform="rotate(38 90 46)"><rect x="8" y="32" width="84" height="18" rx="4" fill="#e8434f"/><rect x="44" y="32" width="12" height="18" fill="#ffd978"/>
 <path d="M50 32C40 14 22 16 26 26C29 33 42 33 50 32ZM50 32C60 14 78 16 74 26C71 33 58 33 50 32Z" fill="#ffc94a" stroke="#d9a22e" stroke-width="1.5"/><circle cx="50" cy="31" r="5" fill="#ffd978" stroke="#d9a22e" stroke-width="1.5"/></g>
 <path d="M14 50h72v52a4 4 0 0 1-4 4H18a4 4 0 0 1-4-4z" fill="#d62839"/><path d="M14 44L86 44L86 54L14 54Z" fill="#6e0b16"/>
 <path d="M18 46l6-9 5 8 6-10 6 9 5-8 6 10 5-9 6 9 5-8 6 9 5-7" fill="#fff8ee" stroke="#e9dccb" stroke-width="1" stroke-linejoin="round"/>
