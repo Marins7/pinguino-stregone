@@ -295,7 +295,7 @@ h2{font:700 clamp(36px,8vw,52px)/1.05 'Mountains of Christmas',Georgia,serif;mar
 .smoke{position:fixed;z-index:184;width:42px;height:42px;border-radius:50%;background:radial-gradient(#9a9a9a,rgba(120,120,120,0) 70%);pointer-events:none}
 .spark{position:fixed;z-index:184;width:6px;height:6px;border-radius:50%;background:#fff3a0;box-shadow:0 0 8px 3px #ffb020;pointer-events:none}
 .ovis{position:fixed;z-index:310;border-radius:50%;overflow:hidden;display:grid;place-items:center;pointer-events:none;background:radial-gradient(circle at 45% 40%,rgba(255,255,255,.95),rgba(232,222,255,.85) 55%,rgba(185,162,255,.4) 80%,rgba(185,162,255,0));box-shadow:0 0 24px 6px rgba(200,180,255,.6)}
-.ovis img{width:92%;height:92%;object-fit:contain}
+.ovis img{object-fit:contain}
 </style>
 </head>
 <body>
@@ -930,7 +930,7 @@ const FATTO=new URLSearchParams(location.search).has('fatto');
 const loadOpened=()=>{if(PROVA){const t=todayN();return [20,21,22,23,24].filter(d=>(d<t&&!SALT.includes(d))||(FATTO&&d===t))}try{return JSON.parse(localStorage.getItem(SKEY)||'[]').filter(d=>d>=20&&d<=24)}catch(e){return []}};
 const markOpened=d=>{const o=PROVA?[...ST.opened]:loadOpened();if(!o.includes(d)){o.push(d);if(!PROVA)try{localStorage.setItem(SKEY,JSON.stringify(o))}catch(e){}}ST.opened=o};
 const ST={};
-function initST(){if(PROVA&&todayN()===22){const a=ORDER[1];ORDER[1]=ORDER[2];ORDER[2]=a}const t=todayN(),opened=loadOpened();const done=t>=20&&t<24&&opened.includes(t);Object.assign(ST,{t,opened,done,back:t>=21&&t<=24&&opened.some(d=>d<t),missed:t>=21&&t<=24&&!done?[20,21,22,23].filter(d=>d<t&&!opened.includes(d)):[]})}
+function initST(){const t=todayN(),opened=loadOpened();const done=t>=20&&t<24&&opened.includes(t);Object.assign(ST,{t,opened,done,back:t>=21&&t<=24&&opened.some(d=>d<t),missed:t>=21&&t<=24&&!done?[20,21,22,23].filter(d=>d<t&&!opened.includes(d)):[]})}
 const isMissed=d=>ST.missed.includes(+d);
 const READY=syncTime().then(()=>{setProva();initST();initNut();watchDay()});
 window.pinguinoOra=()=>({giorno:ST.t,vera:now().toLocaleString('it-IT',{timeZone:'Europe/Rome'}),telefono:new Date().toLocaleString('it-IT'),scarto_min:Math.round(SOFF/60000)});
@@ -999,7 +999,7 @@ async function enterIgloo(){
  await anim(ipw,[{transform:'none'},{transform:'translateY(-22%)',offset:.45},{transform:'translateY(5%)'}],{duration:650,easing:'ease-out'});
  const {t}=ST,past=[20,21,22,23,24].filter(d=>d<t).length;
  const PROMPT={20:'Vediamo cosa ha in serbo la sfera...',21:'Vediamo chi esce oggi...',22:'La sfera si sta già agitando...',23:'Guarda bene dentro la sfera...',24:"La sfera custodisce l'ultimo segreto..."};
- const BYE={20:'Ecco a te! Torna domani per il prossimo segreto.',21:'Ecco a te! Torna domani per il prossimo segreto.',22:'Ecco a te! Torna domani per il prossimo segreto.',23:"Ecco a te! Domani c'è l'ultimo segreto.",24:'Ecco a te! Buon Natale, Asia!'};
+ const BYE={20:'Ecco a te! Torna domani per il prossimo regalo.',21:'Ecco a te! Torna domani per il prossimo regalo.',22:'Ecco a te! Torna domani per il prossimo regalo.',23:"Ecco a te! Domani c'è l'ultimo segreto.",24:'Ecco a te! Buon Natale, Asia!'};
  const REACT={4:'Un pinguino... ehi, ma quello sono io da piccolo!',3:'Muuu! Oggi tocca alla mucca!',0:'Ah, la scimmietta! Penso proprio che questo regalo piacerà più a Daniele...',1:'Un koala! Tenerissimo e un po\' dormiglione.',2:'Un orsetto! Pronto per un abbraccio.','-1':'Un punto di domanda... anche la mia sfera sa mantenere un segreto!'};
  if(t<20){
   await line(isay,'Eccoci!');
@@ -1071,6 +1071,7 @@ async function orbVision(t){
  Object.assign(v.style,{left:`${cx-r}px`,top:`${cy-r}px`,width:`${2*r}px`,height:`${2*r}px`});
  document.body.append(v);
  const show=async src=>{v.innerHTML=`<img src="${src}" alt="">`;const im=v.firstChild;
+  await im.decode().catch(()=>{});const q=im.naturalWidth/im.naturalHeight||1,h=.9/Math.sqrt(1+q*q);im.style.height=`${h*100}%`;im.style.width=`${h*q*100}%`;
   await anim(im,[{opacity:0,transform:'scale(.3) rotate(-20deg)',filter:'blur(6px)'},{opacity:1,transform:'scale(1.08)',filter:'blur(0)',offset:.7},{opacity:1,transform:'none',filter:'blur(0)'}],{duration:R?1:900,easing:'ease-out'});return im};
  await anim(v,[{opacity:0},{opacity:1}],{duration:R?1:500});
  // prima compare il pinguino...
