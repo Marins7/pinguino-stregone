@@ -1203,7 +1203,7 @@ function judge(txt){const n=norm(txt),w=n.split(' ').filter(Boolean);
  if(w.some(x=>/^bu+b+i+$/.test(x)))return 'bubi';
  if(w.some(x=>NEGW.test(x))||/non mi piace|non lo sopporto|non lo amo|lo odio/.test(n))return 'neg';
  for(let i=0;i<w.length;i++)if(w[i]==='non'&&w.slice(i+1,i+4).some(x=>STRW.test(x)||WEAKW.test(x)))return 'neg';
- if(/troms|polo ?nord|polonord|renn/.test(n))return 'ok';
+ if(/troms|polo ?nord|polonord|renn|pinguin|penguin/.test(n))return 'ok';
  return 'none'}
 // festa: lo stregone salta ed esulta, e con lui tutti i pinguini
 async function party(){
@@ -1238,7 +1238,7 @@ async function hintFlow(){
     await line(say,`Ecco il tuo indizio ${SUL[i]}:`);
     await line(say,`«${HINTA[i]}»`);break}
    await line(say,k?'Ancora no...':'Mmh, questa non è la parola magica...');
-   await line(say,'Prova a pensare a qualcosa che dovrete fare tu e Daniele!');
+   if(!k)await line(say,'Prova a pensare a qualcosa che dovrete fare tu e Daniele!');
   }
   return
  }
