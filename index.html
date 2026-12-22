@@ -170,6 +170,25 @@ h2{font:700 clamp(36px,8vw,52px)/1.05 'Mountains of Christmas',Georgia,serif;mar
 #ball.open{cursor:pointer}
 .q24{position:fixed;left:0;right:0;top:clamp(16px,6vh,60px);z-index:420;display:flex;justify-content:center;padding:0 16px;pointer-events:none}
 .q24 .cbox{pointer-events:auto}
+/* pinguino che dorme (regalo del giorno già riscattato) */
+#nap{position:fixed;inset:0;z-index:900;overflow:hidden;background:#24375e}
+#nap .wall{position:absolute;inset:0;width:100%;height:100%}
+#nap .nwin{position:absolute;right:7%;top:30%;width:min(15vw,11vh);aspect-ratio:1}
+#nap .frame{position:absolute;left:50%;top:max(150px,19%);width:min(62vw,29vh);transform:translateX(-50%) rotate(-1.2deg);transform-origin:50% 0;filter:drop-shadow(0 10px 14px rgba(0,0,0,.35))}
+#nap .bed{position:absolute;left:50%;bottom:3%;width:min(100vw,108vh,880px);transform:translateX(-50%)}
+@media(max-aspect-ratio:3/4){#nap .bed{width:122vw;transform:translateX(-55%)}}
+#nap .tbox{position:absolute;left:50%;top:max(14px,2.5%);transform:translateX(-50%);width:min(92vw,420px);text-align:center;padding:12px 16px 14px;border-radius:22px;background:linear-gradient(160deg,rgba(74,58,190,.55),rgba(24,20,80,.62));-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.22);box-shadow:0 18px 40px rgba(0,0,0,.4)}
+#nap .tbox p{margin:0;font-weight:700;font-size:clamp(14px,3.8vw,17px);color:#e7e2ff}
+#nap .tbox .tt{font:800 clamp(30px,9vw,44px)/1.1 Nunito,system-ui,sans-serif;letter-spacing:.06em;color:#fff;text-shadow:0 0 18px rgba(170,150,255,.8);font-variant-numeric:tabular-nums}
+#nap .tbox small{display:block;margin-top:4px;opacity:.75;font-size:13px}
+#nap .zz{display:inline;animation:zz 3.6s ease-in infinite;opacity:0}
+#nap .zz:nth-of-type(2){animation-delay:1.2s}#nap .zz:nth-of-type(3){animation-delay:2.4s}
+@keyframes zz{0%{opacity:0;transform:translate(0,0) scale(.6)}20%{opacity:1}100%{opacity:0;transform:translate(46px,-110px) scale(1.4)}}
+#nap .breath{transform-box:fill-box;transform-origin:50% 100%;animation:breath 3.6s ease-in-out infinite}
+@keyframes breath{50%{transform:scaleY(1.04)}}
+#nap .glow{animation:glow 2.8s ease-in-out infinite alternate}
+@keyframes glow{to{opacity:.55}}
+@media(prefers-reduced-motion:reduce){#nap .zz,#nap .breath,#nap .glow{animation:none}#nap .zz{opacity:1}}
 .q24 p{margin:0 0 14px;font:700 clamp(26px,7vw,36px)/1.1 'Mountains of Christmas',Georgia,serif;color:#fff;text-shadow:0 0 16px rgba(170,150,255,.75),0 2px 8px rgba(0,0,0,.4)}
 .q24 .cbtns{flex-direction:row}
 .q24 form{display:grid;gap:12px}
@@ -653,6 +672,83 @@ const peng=(scarf,hero,cardId,plain)=>{
   </g>
   <ellipse cx="88" cy="52" rx="9" ry="23" fill="#1b2230" transform="rotate(40 88 52)"/>`:''}
  </g>`};
+// il regalo di oggi è già stato riscattato: il pinguino stregone dorme, con il timer per mezzanotte
+const napDay=()=>ST.done&&(ST.t===22||ST.t===23);
+function napScene(){
+ const t=ST.t,sleepy=peng('#1f7a4d',1,'',1).replace(/<ellipse cx="50" cy="116"[^>]*\/>/,'')
+  .replace(/<g class="ey">(?:(?!<\/g>).)*<\/g>/g,m=>{const x=m.includes('cx="41"')?41:59;return `<path d="M${x-5} 40q5 4 10 0" stroke="#1b2230" stroke-width="2.4" fill="none" stroke-linecap="round"/>`});
+ const awake=peng('#1f7a4d',1);
+ const w=document.createElement('div');w.id='nap';w.setAttribute('role','img');
+ w.setAttribute('aria-label',"Il pinguino stregone dorme nel suo letto dentro l'igloo. Sulla parete c'è un certificato: Asia Scialanca ha adottato un pinguino.");
+ w.innerHTML=`
+<svg class="wall" aria-hidden="true"><defs>
+ <pattern id="nBlk" width="150" height="74" patternUnits="userSpaceOnUse"><rect width="150" height="74" fill="#d3e2f3"/>
+  <path d="M0 .8H150M0 37.8H150M75 1V37M1 38V74M149 38V74" stroke="#aec4de" stroke-width="2"/>
+  <path d="M6 7H68M81 7H143M8 44H70" stroke="#c6d6ec" stroke-width="2" opacity=".7"/></pattern>
+ <radialGradient id="nLamp" cx=".2" cy=".78" r=".55"><stop offset="0" stop-color="#ffcf7a" stop-opacity=".55"/><stop offset="1" stop-color="#ffcf7a" stop-opacity="0"/></radialGradient>
+ <linearGradient id="nDark" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a1433" stop-opacity=".6"/><stop offset=".6" stop-color="#0a1433" stop-opacity=".22"/><stop offset="1" stop-color="#0a1433" stop-opacity=".3"/></linearGradient>
+ <linearGradient id="nFloor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b9c3d6"/><stop offset="1" stop-color="#8e9ab4"/></linearGradient>
+</defs>
+ <rect width="100%" height="100%" fill="url(#nBlk)"/>
+ <rect y="84%" width="100%" height="16%" fill="url(#nFloor)"/><rect y="84%" width="100%" height="5" fill="#7f8fae"/>
+ <rect width="100%" height="100%" fill="url(#nDark)"/>
+ <rect class="glow" width="100%" height="100%" fill="url(#nLamp)"/>
+</svg>
+<svg class="nwin" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="#e8f0fa" stroke="#87a0c4" stroke-width="5"/><circle cx="50" cy="50" r="38" fill="#0d1b46"/>
+ <path d="M62 30a14 14 0 1 0 10 22 11 11 0 1 1-10-22z" fill="#ffe7a3"/><circle cx="32" cy="36" r="1.8" fill="#fff"/><circle cx="40" cy="64" r="1.4" fill="#fff"/><circle cx="66" cy="70" r="1.6" fill="#fff"/><circle cx="26" cy="56" r="1.1" fill="#fff"/></svg>
+<svg class="frame" viewBox="0 0 300 400" aria-hidden="true">
+ <path d="M150 -30L70 30M150 -30L230 30" stroke="#6b4a2b" stroke-width="2.5"/><circle cx="150" cy="-30" r="6" fill="#c9a24a"/>
+ <rect x="4" y="22" width="292" height="374" rx="10" fill="#b8862b" stroke="#7a5414" stroke-width="4"/>
+ <rect x="16" y="34" width="268" height="350" rx="4" fill="#e9c46a" stroke="#8a6318" stroke-width="2"/>
+ <rect x="26" y="44" width="248" height="330" fill="#fbf4e2" stroke="#d9c08a" stroke-width="2"/>
+ <rect x="34" y="52" width="232" height="314" fill="none" stroke="#c9a24a" stroke-width="1.5" stroke-dasharray="5 4"/>
+ <text x="150" y="88" text-anchor="middle" font-family="'Mountains of Christmas',Georgia,serif" font-weight="700" font-size="30" fill="#8a1c2b">Certificato</text>
+ <text x="150" y="114" text-anchor="middle" font-family="'Mountains of Christmas',Georgia,serif" font-weight="700" font-size="22" fill="#8a1c2b">di attestazione</text>
+ <path d="M80 126H220" stroke="#c9a24a" stroke-width="1.5"/>
+ <text x="150" y="156" text-anchor="middle" font-family="'Mountains of Christmas',Georgia,serif" font-weight="700" font-size="29" fill="#2b2257">Asia Scialanca</text>
+ <text x="150" y="180" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="700" font-size="15" fill="#4a3b2a">ha adottato un pinguino</text>
+ <svg x="88" y="190" width="124" height="130" viewBox="-8 -22 136 142">${awake}</svg>
+ <path d="M90 344H210" stroke="#c9a24a" stroke-width="1.5"/>
+ <path d="M226 318l-8 30 12-6 8 10 4-30z" fill="#a3172c"/><path d="M246 318l8 30-12-6-8 10-4-30z" fill="#c21f38"/>
+ <circle cx="236" cy="318" r="17" fill="#c21f38" stroke="#8a1424" stroke-width="2"/><circle cx="236" cy="318" r="11" fill="none" stroke="#f3b6bf" stroke-width="1.2"/>
+ <path d="M236 310l2.2 4.6 5 .7-3.6 3.5.8 5-4.4-2.4-4.4 2.4.8-5-3.6-3.5 5-.7z" fill="#ffd978"/>
+</svg>
+<svg class="bed" viewBox="-150 0 960 440" aria-hidden="true">
+ <ellipse cx="330" cy="420" rx="470" ry="16" fill="#0a1433" opacity=".3"/>
+ <!-- comodino con lanterna -->
+ <rect x="-138" y="300" width="110" height="112" rx="6" fill="#7a4a26" stroke="#5a3418" stroke-width="3"/><rect x="-130" y="340" width="94" height="34" rx="4" fill="#8e5a31" stroke="#5a3418" stroke-width="2"/><circle cx="-83" cy="357" r="4" fill="#e9c46a"/>
+ <circle class="glow" cx="-83" cy="262" r="56" fill="#ffd27a" opacity=".35"/>
+ <rect x="-102" y="236" width="38" height="60" rx="6" fill="#2b2b38"/><rect x="-96" y="244" width="26" height="44" rx="4" fill="#ffcf6e"/><path d="M-90 266q7-16 4-26q8 10 2 26z" fill="#ff8a3d"/><path d="M-106 236h46l-8-12h-30z" fill="#2b2b38"/><circle cx="-83" cy="218" r="6" fill="none" stroke="#2b2b38" stroke-width="3"/>
+ <!-- testiera -->
+ <path d="M20 410V120Q20 70 70 70Q120 70 120 120V410" fill="#8e5a31" stroke="#5a3418" stroke-width="4"/>
+ <path d="M38 300V140Q38 96 70 96Q102 96 102 140V300" fill="#a76b3c" stroke="#5a3418" stroke-width="2"/>
+ <circle cx="70" cy="62" r="11" fill="#e9c46a" stroke="#a37a1c" stroke-width="2"/>
+ <!-- pediera -->
+ <path d="M720 410V230Q720 200 745 200Q770 200 770 230V410" fill="#8e5a31" stroke="#5a3418" stroke-width="4"/>
+ <circle cx="745" cy="192" r="10" fill="#e9c46a" stroke="#a37a1c" stroke-width="2"/>
+ <!-- struttura e materasso -->
+ <rect x="100" y="318" width="630" height="58" rx="10" fill="#8e5a31" stroke="#5a3418" stroke-width="4"/>
+ <rect x="112" y="276" width="606" height="48" rx="18" fill="#f3ede1" stroke="#cfc4ad" stroke-width="2"/>
+ <!-- cuscino -->
+ <path d="M112 280Q100 238 150 228Q220 216 286 230Q318 240 300 280Z" fill="#fff" stroke="#d8dbe6" stroke-width="2"/>
+ <path d="M140 262Q200 250 270 262" stroke="#e3e6ef" stroke-width="3" fill="none"/>
+ <!-- pinguino che dorme -->
+ <g class="breath"><g transform="translate(122 338) scale(2.4) rotate(-90)">${sleepy}</g></g>
+ <!-- coperta -->
+ <g class="breath">
+ <path d="M292 300Q284 176 330 146Q380 116 432 152Q474 192 522 230Q620 262 712 268L724 268Q734 320 730 392Q520 404 290 392Q276 352 292 300Z" fill="#c21f38" stroke="#8a1424" stroke-width="3"/>
+ <path d="M318 158Q378 120 430 154Q472 192 520 232" stroke="#fff" stroke-width="20" fill="none" stroke-linecap="round" opacity=".95"/>
+ <path d="M318 158Q378 120 430 154Q472 192 520 232" stroke="#d9dce6" stroke-width="2" fill="none" stroke-dasharray="6 6"/>
+ <path d="M400 250l9 18 20 3-14 14 3 20-18-9-18 9 3-20-14-14 20-3zM600 300l7 14 15 2-11 11 3 15-14-7-14 7 3-15-11-11 15-2z" fill="#fff" opacity=".85"/>
+ <path d="M340 380Q520 392 726 380" stroke="#fff" stroke-width="6" fill="none" opacity=".8"/>
+ </g>
+ <!-- Zzz -->
+ <g font-family="'Mountains of Christmas',Georgia,serif" font-weight="700" fill="#fff" stroke="#3f2fa6" stroke-width="2" paint-order="stroke"><text class="zz" x="236" y="150" font-size="44">Z</text><text class="zz" x="236" y="150" font-size="34">z</text><text class="zz" x="236" y="150" font-size="28">z</text></g>
+</svg>
+<div class="tbox"><p>Shhh... il pinguino stregone sta dormendo</p><p>${t===23?"L'ultimo regalo arriva tra":'Il prossimo regalo arriva tra'}</p><div class="tt" aria-live="off"></div><small>Il regalo di oggi l'hai già riscattato: torna a mezzanotte!</small></div>`;
+ document.body.append(w);
+ const tt=w.querySelector('.tt'),tick=()=>{tt.textContent=left(t+1)};tick();setInterval(tick,1000);
+}
 const vars=()=>`--b:-${rnd(0,6).toFixed(2)}s;--w:${rnd(6,11).toFixed(1)}s`;
 const F=[[7,34,.5],[19,35,.45],[30,33,.5],[61,35,.45],[66,34,.35],[4,21,.75],[15,23,.7],[22,20,.5],[30,19,.72],[68,20,.7],[9,4,1],[20,6,.6],[28,8,.92],[73,5,.95],[83,12,.55],[91,3,1.05]];
 $('#flock').innerHTML=F.map(([l,b,s],i)=>`<svg class="peng pg" viewBox="0 0 100 120" style="left:${l}%;bottom:${b}%;--s:${s};z-index:${100-b};${vars()}">${peng(SC[i%5])}</svg>`).join('');
@@ -873,7 +969,7 @@ async function arrive(){
  talk('');goIn();
 }
 hm.style.opacity='0';
-(document.readyState==='complete'?Promise.resolve():new Promise(r=>addEventListener('load',r,{once:true}))).then(()=>READY).then(()=>{hm.style.opacity='';arrive()});
+(document.readyState==='complete'?Promise.resolve():new Promise(r=>addEventListener('load',r,{once:true}))).then(()=>READY).then(()=>{if(napDay()){napScene();return}hm.style.opacity='';arrive()});
 
 function ask(){
  choice.hidden=false;
