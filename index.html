@@ -1404,11 +1404,7 @@ async function bigPenguin(from){
  cap.animate([{opacity:0,transform:'translateY(12px)'},{opacity:1,transform:'none'}],{duration:R?1:600,fill:'backwards'});
 }
 
-async function phoneCall(){
- await line(isay,'Oggi sento proprio che uscirà il pinguino!');
- const yes=await choose('Vuoi un indizio sul pinguino?','Sì','No');
- if(!yes){await line(isay,'Come vuoi! Allora niente indizio.');return}
- await line(isay,'Va bene, allora ti dico che il pinguino...');
+function mkPhone(){
  const NS='http://www.w3.org/2000/svg',g=document.createElementNS(NS,'g');
  g.innerHTML='<g class="ph"><rect x="-6" y="-10" width="12" height="20" rx="2.5" fill="#22262e" stroke="#9aa3b2" stroke-width="1"/><rect x="-4.3" y="-7.6" width="8.6" height="13.4" rx="1" fill="#7fd0ff"/><circle cy="7.7" r="1" fill="#9aa3b2"/></g><g class="vb" stroke="#fff" stroke-width="1.6" stroke-linecap="round" fill="none"><path d="M-10 -6q-3 6 0 12M10 -6q3 6 0 12M-14 -9q-4 9 0 18M14 -9q4 9 0 18"/></g>';
  g.setAttribute('transform','translate(88 76)');ip.append(g);
@@ -1419,7 +1415,13 @@ async function phoneCall(){
  const vibe=()=>{buzz();try{navigator.vibrate&&navigator.vibrate([150,70,150])}catch(e){}
   ph.animate([0,1,2,3,4,5,6,7,8].map(k=>({transform:`rotate(${k===8?0:(k%2?-12:12)}deg)`})),{duration:R?1:420});
   vb.animate([{opacity:1},{opacity:0}],{duration:R?1:600})};
- vb.style.opacity=0;
+ vb.style.opacity=0;return {g,vibe}}
+async function phoneCall(){
+ await line(isay,'Oggi sento proprio che uscirà il pinguino!');
+ const yes=await choose('Vuoi un indizio sul pinguino?','Sì','No');
+ if(!yes){await line(isay,'Come vuoi! Allora niente indizio.');return}
+ await line(isay,'Va bene, allora ti dico che il pinguino...');
+ const {g,vibe}=mkPhone();
  italk('Bzz... bzz...');
  for(let k=0;k<3;k++){vibe();shake(ipw,2,400);await wait(R?1:900)}
  await line(isay,'Oh! Mi stanno chiamando...');
@@ -1678,13 +1680,13 @@ async function cardGame(REACT_ORSO,atTree){
  italk('Occhio alle carte!');
  let pos=[0,1],tot=0,d=850,n=0;const flap=setInterval(()=>{ip.classList.remove('ex');void ip.offsetWidth;ip.classList.add('ex')},900);ip.classList.add('ex');
  while(tot<5000){
-  const ds=Math.max(380,Math.round(d)),feint=n>2&&Math.random()<.2,dep=ch*.2;
+  const ds=Math.max(170,Math.round(d)),feint=n>2&&Math.random()<.2,dep=ch*.2;
   const front=Math.random()<.5?0:1;
   await Promise.all(C.map((c,k)=>{const from=SX[pos[k]],to=feint?from:SX[1-pos[k]],mid=feint?(SX[0]+SX[1])/2-from:(to-from)/2,fr=k===front;
    c.style.zIndex=fr?2:1;
    const kf=[{transform:'translate(0,0) scale(1)'},{transform:`translate(${mid.toFixed(1)}px,${(fr?dep:-dep).toFixed(1)}px) scale(${fr?1.07:.93})`},{transform:`translate(${(to-from).toFixed(1)}px,0) scale(1)`}];
    return c.animate(kf,{duration:R?1:ds,easing:'ease-in-out'}).finished.then(a=>{c.style.left=`${to-cw/2}px`;a.cancel()})}));
-  if(!feint)pos=pos.map(p=>1-p);tot+=ds;d*=.9;n++;
+  if(!feint)pos=pos.map(p=>1-p);tot+=ds;d*=tot<2600?.93:.8;n++;
  }
  clearInterval(flap);ip.classList.remove('ex');
  C.forEach(c=>{c.classList.remove('fast');c.style.zIndex=''});
@@ -1701,16 +1703,27 @@ async function cardGame(REACT_ORSO,atTree){
  await wait(R?1:600);ch1.classList.remove('lift');
  await wait(R?1:500);other.classList.remove('down');other.setAttribute('aria-label','Carta del pinguino');
  await wait(R?1:700);
- await line(isay,"L'orsetto! Hai pescato proprio lui!");
- await line(isay,REACT_ORSO);
+ await line(isay,"Oh, che fortuna! L'orsetto! Chissà cosa ci sarà dentro...");
  // il pacco del pinguino torna sotto l'albero, quello dell'orsetto va sul tavolo
- await line(isay,"Il pacco del pinguino lo rimetto sotto l'albero: è per domani!");italk('');
- await Promise.all([anim(PKS[4],[{transform:'none',opacity:1},{transform:'translate(40%,-10%) scale(.6)',opacity:0}],{duration:R?1:900,easing:'ease-in'}),
-  ...C.map(c=>anim(c,[{opacity:1},{opacity:0}],{duration:R?1:600}))]);
- PKS[4].remove();
+ await Promise.all(C.map(c=>anim(c,[{opacity:1},{opacity:0}],{duration:R?1:600})));
  const po=PKS[2],tg=giftEl(23),a=po.getBoundingClientRect();tg.style.visibility='visible';const b=tg.getBoundingClientRect();tg.style.visibility='hidden';
  po.style.zIndex=340;
- await anim(po,[{transform:'none'},{transform:`translate(${((b.left+b.width/2-a.left-a.width/2)/2).toFixed(1)}px,${(Math.min(0,b.bottom-a.bottom)-60).toFixed(1)}px)`},{transform:`translate(${(b.left+b.width/2-a.left-a.width/2).toFixed(1)}px,${(b.bottom-a.bottom).toFixed(1)}px) scale(${(b.height*GH[2]/110/a.height).toFixed(3)})`}],{duration:R?1:1000,easing:'ease-in-out'});
+ const fx=b.left+b.width/2-a.left-a.width/2,fy=b.bottom-a.bottom,up=`translate(${(fx/2).toFixed(1)}px,${(Math.min(0,fy)-60).toFixed(1)}px)`;
+ italk("Ecco, ti porto l'orsetto...");
+ await anim(po,[{transform:'none'},{transform:up}],{duration:R?1:600,easing:'ease-out'});
+ if(!await choose("Ti porto l'orsetto?","Sì, grazie!","Voglio il pinguino!")){
+  await line(isay,'Cosa??? Sei sicura?');
+  if(await choose('Sei sicura di volere il pinguino?','Sì','No')){
+   italk('');const {g,vibe}=mkPhone();
+   for(let k=0;k<2;k++){vibe();shake(ipw,2,400);await wait(R?1:900)}
+   await line(isay,'No no, non posso, non posso!');
+   g.remove();
+  }else await line(isay,"Meno male! Allora è l'orsetto.");
+ }
+ await line(isay,"Il pacco del pinguino lo rimetto sotto l'albero: è per domani!");italk('');
+ await anim(PKS[4],[{transform:'none',opacity:1},{transform:'translate(40%,-10%) scale(.6)',opacity:0}],{duration:R?1:900,easing:'ease-in'});
+ PKS[4].remove();
+ await anim(po,[{transform:up},{transform:`translate(${fx.toFixed(1)}px,${fy.toFixed(1)}px) scale(${(b.height*GH[2]/110/a.height).toFixed(3)})`}],{duration:R?1:700,easing:'ease-in-out'});
  tg.style.visibility='visible';tg.style.zIndex=+tg.style.zIndex+20;po.remove();g.remove();
  markOpened(23);
  return true;
