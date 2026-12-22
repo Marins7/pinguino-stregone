@@ -719,7 +719,7 @@ function napScene(){
  <circle cx="236" cy="318" r="17" fill="#c21f38" stroke="#8a1424" stroke-width="2"/><circle cx="236" cy="318" r="11" fill="none" stroke="#f3b6bf" stroke-width="1.2"/>
  <path d="M236 310l2.2 4.6 5 .7-3.6 3.5.8 5-4.4-2.4-4.4 2.4.8-5-3.6-3.5 5-.7z" fill="#ffd978"/>
 </svg>
-<svg class="bed" viewBox="-150 0 960 440" aria-hidden="true">
+<svg class="bed" viewBox="-150 0 960 440" aria-hidden="true" overflow="visible">
  <ellipse cx="330" cy="420" rx="470" ry="16" fill="#0a1433" opacity=".3"/>
  <!-- comodino con lanterna -->
  <rect x="-138" y="300" width="110" height="112" rx="6" fill="#7a4a26" stroke="#5a3418" stroke-width="3"/><rect x="-130" y="340" width="94" height="34" rx="4" fill="#8e5a31" stroke="#5a3418" stroke-width="2"/><circle cx="-83" cy="357" r="4" fill="#e9c46a"/>
@@ -741,8 +741,14 @@ function napScene(){
  <!-- pinguino che dorme -->
  <g class="breath"><g class="pgw"><g transform="translate(122 338) scale(2.4) rotate(-90)"><g class="pfront">${sleepy}</g><g class="pback" style="opacity:0">${backside}</g></g></g></g>
  <circle class="hd" cx="215" cy="150" r="1" fill="none"/>
+ <!-- pinguino seduto/in piedi (secondo risveglio) -->
+ <g class="upg" style="display:none"><svg class="pg" x="-163" y="-330" width="326" height="341" viewBox="-8 -22 136 142" overflow="visible">${peng('#1f7a4d',1,'',1)}</svg></g>
+ <!-- coperta piatta (quando si alza) -->
+ <g class="blkf" style="display:none"><path d="M292 300Q296 262 350 258L712 262L724 268Q734 320 730 392Q520 404 290 392Q276 352 292 300Z" fill="#c21f38" stroke="#8a1424" stroke-width="3"/>
+  <path d="M300 272Q330 258 360 258" stroke="#fff" stroke-width="16" fill="none" stroke-linecap="round"/>
+  <path d="M500 300l9 18 20 3-14 14 3 20-18-9-18 9 3-20-14-14 20-3z" fill="#fff" opacity=".85"/><path d="M340 380Q520 392 726 380" stroke="#fff" stroke-width="6" fill="none" opacity=".8"/></g>
  <!-- coperta -->
- <g class="breath">
+ <g class="breath blk">
  <path d="M292 300Q284 176 330 146Q380 116 432 152Q474 192 522 230Q620 262 712 268L724 268Q734 320 730 392Q520 404 290 392Q276 352 292 300Z" fill="#c21f38" stroke="#8a1424" stroke-width="3"/>
  <path d="M318 158Q378 120 430 154Q472 192 520 232" stroke="#fff" stroke-width="20" fill="none" stroke-linecap="round" opacity=".95"/>
  <path d="M318 158Q378 120 430 154Q472 192 520 232" stroke="#d9dce6" stroke-width="2" fill="none" stroke-dasharray="6 6"/>
@@ -764,9 +770,36 @@ function napScene(){
  const roll=async back=>{pgw.style.transformBox='fill-box';pgw.style.transformOrigin='50% 100%';
   const a=pgw.animate([{transform:'none'},{transform:'scaleY(.88) translateY(4%)'},{transform:'none'}],{duration:R?1:700,easing:'ease-in-out'});
   await wait(R?1:350);pf.style.opacity=back?0:1;pb.style.opacity=back?1:0;await a.finished};
- let busy=false,away=false;
+ let busy=false,away=false,woke=0;
+ const up=$n('.upg'),upsv=up.firstElementChild,blk=$n('.blk'),blkf=$n('.blkf'),bed=$n('.bed'),lying=pgw.closest('.breath');
+ const say2=txt=>{bub.textContent=txt;bub.hidden=!txt;if(!txt)return;const h=upsv.getBoundingClientRect();bub.style.left=`${h.left+h.width*.5}px`;bub.style.top=`${h.top+h.height*.02}px`};
+ const P=(x,y,sc=1,rot=0)=>`translate(${x}px,${y}px) scale(${sc}) rotate(${rot}deg)`;
+ const SIT=[230,330],OUT=[440,350],FRONT=[330,470,1.35];
+ const mv=(kf,ms,ease='ease-in-out')=>anim(up,kf.map(t=>({transform:t})),{duration:R?1:ms,easing:ease});
+ const walkUp=async(a,b,ms)=>{upsv.classList.add('walk');await mv([a,b],ms,'linear');upsv.classList.remove('walk')};
+ async function getUp(){
+  // si siede sul letto
+  lying.style.display='none';blk.style.display='none';blkf.style.display='';
+  up.style.display='';up.style.transform=P(SIT[0],SIT[1]+40,.95);
+  await mv([P(SIT[0],SIT[1]+40,.95),P(SIT[0],SIT[1]-6,1.02),P(SIT[0],SIT[1],1)],R?1:700,'ease-out');up.style.transform=P(SIT[0],SIT[1]);
+  await wait(R?1:600);
+  // scende dal letto e viene incontro
+  bed.append(up);
+  await mv([P(SIT[0],SIT[1]),P((SIT[0]+OUT[0])/2,SIT[1]-70),P(OUT[0],OUT[1])],R?1:700);
+  await walkUp(P(OUT[0],OUT[1]),P(FRONT[0],FRONT[1],FRONT[2]),R?1:1500);up.style.transform=P(FRONT[0],FRONT[1],FRONT[2]);
+  shake(upsv,3,400);say2('Mai svegliare un pinguino dormiente!');await wait(R?1:2600);say2('');
+  // torna a letto
+  await walkUp(P(FRONT[0],FRONT[1],FRONT[2]),P(OUT[0],OUT[1]),R?1:1300);
+  await mv([P(OUT[0],OUT[1]),P((SIT[0]+OUT[0])/2,SIT[1]-70),P(SIT[0],SIT[1])],R?1:700);
+  blkf.after(up);
+  await mv([P(SIT[0],SIT[1]),P(SIT[0],SIT[1]+40,.95)],R?1:500);
+  up.style.display='none';blkf.style.display='none';blk.style.display='';lying.style.display='';
+  pf.style.opacity=1;pb.style.opacity=0;eyes(false);away=false;
+  say('Mmm...');await wait(R?1:1400);say('');
+ }
  w.addEventListener('click',async e=>{if(busy||e.target.closest('.tbox'))return;busy=true;
   zzg.style.visibility='hidden';hint.style.visibility='hidden';
+  if(woke++){await getUp();zzg.style.visibility='';hint.style.visibility='';busy=false;return}
   if(away){await roll(false);away=false}
   eyes(true);shake(pgw,2,300);say('Chi è?');await wait(R?1:1800);
   say('');eyes(false);await roll(true);away=true;
