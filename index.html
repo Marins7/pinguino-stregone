@@ -951,10 +951,15 @@ function initST(){const t=todayN(),opened=loadOpened();const done=t>=20&&t<24&&o
 const isMissed=d=>ST.missed.includes(+d);
 const READY=syncTime().then(()=>{setProva();initST();initNut();watchDay()});
 window.pinguinoOra=()=>({giorno:ST.t,vera:now().toLocaleString('it-IT',{timeZone:'Europe/Rome'}),telefono:new Date().toLocaleString('it-IT'),scarto_min:Math.round(SOFF/60000)});
-// se il sito resta aperto quando cambia il giorno, si ricarica da solo (a fine visita o quando si torna sulla pagina)
+// ogni volta che si torna sulla pagina (cambio app/scheda, pagina ripresa dalla cache) si ricarica da capo;
+// se il sito resta aperto quando scatta la mezzanotte italiana, si ricarica da solo
 let IDLE=false;
-function watchDay(){if(PROVA)return;const chk=force=>{if(todayN()!==ST.t&&(force||IDLE||document.hidden))location.reload()};
- setInterval(()=>chk(false),15000);document.addEventListener('visibilitychange',async()=>{if(!document.hidden){await syncTime();chk(true)}})}
+function watchDay(){if(PROVA)return;let gone=false;const re=()=>location.reload();
+ const chk=()=>{if(todayN()!==ST.t)re()};
+ setInterval(chk,5000);
+ const ms=dayStart(Math.min(rome(now()).day+1,32))-now();if(rome(now()).month===12&&ms>0&&ms<864e5)setTimeout(chk,ms+1500);
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)gone=true;else if(gone)re()});
+ addEventListener('pageshow',e=>{if(e.persisted)re()})}
 // lo schiaccianoci cresce un pochino ogni giorno; il 24 diventa enorme (e dorme)
 function initNut(){const t=ST.t,k=t<20?1:t>24?1.55:{20:1.08,21:1.17,22:1.28,23:1.42,24:4.4}[t],cx=t===24?30:78,nut=$('#nut'),sh=$('#nutsh');
  if(k>1){nut.setAttribute('transform',`translate(${cx} 247) scale(${k}) translate(-12 -55)`);sh.setAttribute('cx',cx);sh.setAttribute('rx',(14*Math.min(k,3.7)).toFixed(1));sh.setAttribute('ry',(2.5*Math.min(k,2)).toFixed(1))}
