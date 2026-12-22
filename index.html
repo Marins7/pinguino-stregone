@@ -181,6 +181,9 @@ h2{font:700 clamp(36px,8vw,52px)/1.05 'Mountains of Christmas',Georgia,serif;mar
 #nap .tbox p{margin:0;font-weight:700;font-size:clamp(14px,3.8vw,17px);color:#e7e2ff}
 #nap .tbox .tt{font:800 clamp(30px,9vw,44px)/1.1 Nunito,system-ui,sans-serif;letter-spacing:.06em;color:#fff;text-shadow:0 0 18px rgba(170,150,255,.8);font-variant-numeric:tabular-nums}
 #nap .tbox small{display:block;margin-top:4px;opacity:.75;font-size:13px}
+#nap .nsay{position:fixed;transform:translate(-50%,calc(-100% - 10px));width:max-content;max-width:min(240px,70vw);background:#fff;color:var(--ink);font-weight:800;font-size:15px;line-height:1.3;padding:10px 14px;border-radius:16px;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.3);animation:pop .3s cubic-bezier(.2,1.4,.4,1);z-index:3}
+#nap .nsay::after{content:'';position:absolute;top:100%;left:50%;margin-left:-8px;border:8px solid transparent;border-top-color:#fff}
+#nap .whint{animation:glow 1.6s ease-in-out infinite alternate}
 #nap .zz{display:inline;animation:zz 3.6s ease-in infinite;opacity:0}
 #nap .zz:nth-of-type(2){animation-delay:1.2s}#nap .zz:nth-of-type(3){animation-delay:2.4s}
 @keyframes zz{0%{opacity:0;transform:translate(0,0) scale(.6)}20%{opacity:1}100%{opacity:0;transform:translate(46px,-110px) scale(1.4)}}
@@ -675,8 +678,11 @@ const peng=(scarf,hero,cardId,plain)=>{
 // il regalo di oggi è già stato riscattato: il pinguino stregone dorme, con il timer per mezzanotte
 const napDay=()=>ST.done&&ST.t>=20&&ST.t<=23;
 function napScene(){
- const t=ST.t,sleepy=peng('#1f7a4d',1,'',1).replace(/<ellipse cx="50" cy="116"[^>]*\/>/,'')
-  .replace(/<g class="ey">(?:(?!<\/g>).)*<\/g>/g,m=>{const x=m.includes('cx="41"')?41:59;return `<path d="M${x-5} 40q5 4 10 0" stroke="#1b2230" stroke-width="2.4" fill="none" stroke-linecap="round"/>`});
+ const base=peng('#1f7a4d',1,'',1).replace(/<ellipse cx="50" cy="116"[^>]*\/>/,'');
+ const t=ST.t,sleepy=base.replace(/<g class="ey">(?:(?!<\/g>).)*<\/g>/g,m=>{const x=m.includes('cx="41"')?41:59;return `<g class="eop" style="display:none">${m}</g><path class="ecl" d="M${x-5} 40q5 4 10 0" stroke="#1b2230" stroke-width="2.4" fill="none" stroke-linecap="round"/>`});
+ // di schiena: niente pancia, faccia, barba e becco
+ const backside=base.replace(/<g class="ey">(?:(?!<\/g>).)*<\/g>/g,'').replace(/<(path|ellipse|circle)\b[^>]*\/>/g,m=>
+  /url\(#gBeard\)|#c6ccd8|#aeb6c6|#ff8fa3|#f4a024|stroke="#fff" stroke-width="3.2"/.test(m)||(/fill="#fff"/.test(m)&&!/opacity/.test(m))?'':m);
  const awake=peng('#1f7a4d',1);
  const w=document.createElement('div');w.id='nap';w.setAttribute('role','img');
  w.setAttribute('aria-label',"Il pinguino stregone dorme nel suo letto dentro l'igloo. Sulla parete c'è un certificato: Asia Scialanca ha adottato un pinguino.");
@@ -733,7 +739,8 @@ function napScene(){
  <path d="M112 280Q100 238 150 228Q220 216 286 230Q318 240 300 280Z" fill="#fff" stroke="#d8dbe6" stroke-width="2"/>
  <path d="M140 262Q200 250 270 262" stroke="#e3e6ef" stroke-width="3" fill="none"/>
  <!-- pinguino che dorme -->
- <g class="breath"><g transform="translate(122 338) scale(2.4) rotate(-90)">${sleepy}</g></g>
+ <g class="breath"><g class="pgw"><g transform="translate(122 338) scale(2.4) rotate(-90)"><g class="pfront">${sleepy}</g><g class="pback" style="opacity:0">${backside}</g></g></g></g>
+ <circle class="hd" cx="215" cy="150" r="1" fill="none"/>
  <!-- coperta -->
  <g class="breath">
  <path d="M292 300Q284 176 330 146Q380 116 432 152Q474 192 522 230Q620 262 712 268L724 268Q734 320 730 392Q520 404 290 392Q276 352 292 300Z" fill="#c21f38" stroke="#8a1424" stroke-width="3"/>
@@ -742,12 +749,30 @@ function napScene(){
  <path d="M400 250l9 18 20 3-14 14 3 20-18-9-18 9 3-20-14-14 20-3zM600 300l7 14 15 2-11 11 3 15-14-7-14 7 3-15-11-11 15-2z" fill="#fff" opacity=".85"/>
  <path d="M340 380Q520 392 726 380" stroke="#fff" stroke-width="6" fill="none" opacity=".8"/>
  </g>
+ <text class="whint" x="600" y="70" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="700" font-size="24" fill="#fff">clicca per svegliarlo</text>
  <!-- Zzz -->
- <g font-family="'Mountains of Christmas',Georgia,serif" font-weight="700" fill="#fff" stroke="#3f2fa6" stroke-width="2" paint-order="stroke"><text class="zz" x="236" y="150" font-size="44">Z</text><text class="zz" x="236" y="150" font-size="34">z</text><text class="zz" x="236" y="150" font-size="28">z</text></g>
+ <g class="zzg" font-family="'Mountains of Christmas',Georgia,serif" font-weight="700" fill="#fff" stroke="#3f2fa6" stroke-width="2" paint-order="stroke"><text x="262" y="118" font-size="30">z</text><text class="zz" x="236" y="150" font-size="44">Z</text><text class="zz" x="236" y="150" font-size="34">z</text><text class="zz" x="236" y="150" font-size="28">z</text></g>
 </svg>
 <div class="tbox"><p>Shhh... il pinguino stregone sta dormendo</p><p>${t===23?"L'ultimo regalo arriva tra":'Il prossimo regalo arriva tra'}</p><div class="tt" aria-live="off"></div><small>Il regalo di oggi l'hai già riscattato: torna a mezzanotte!</small></div>`;
  document.body.append(w);
  const tt=w.querySelector('.tt'),tick=()=>{tt.textContent=left(t+1)};tick();setInterval(tick,1000);
+ // clic: si sveglia, "Chi è?", si gira dall'altra parte e "Mmm..."
+ const $n=q=>w.querySelector(q),pf=$n('.pfront'),pb=$n('.pback'),pgw=$n('.pgw'),zzg=$n('.zzg'),hint=$n('.whint');
+ const eyes=o=>{w.querySelectorAll('.eop').forEach(e=>e.style.display=o?'':'none');w.querySelectorAll('.ecl').forEach(e=>e.style.display=o?'none':'')};
+ const bub=document.createElement('div');bub.className='nsay';bub.hidden=true;bub.setAttribute('role','status');w.append(bub);
+ const say=txt=>{bub.textContent=txt;bub.hidden=!txt;if(!txt)return;const h=$n('.hd').getBoundingClientRect();bub.style.left=`${h.left}px`;bub.style.top=`${h.top}px`};
+ const roll=async back=>{pgw.style.transformBox='fill-box';pgw.style.transformOrigin='50% 100%';
+  const a=pgw.animate([{transform:'none'},{transform:'scaleY(.88) translateY(4%)'},{transform:'none'}],{duration:R?1:700,easing:'ease-in-out'});
+  await wait(R?1:350);pf.style.opacity=back?0:1;pb.style.opacity=back?1:0;await a.finished};
+ let busy=false,away=false;
+ w.addEventListener('click',async e=>{if(busy||e.target.closest('.tbox'))return;busy=true;
+  zzg.style.visibility='hidden';hint.style.visibility='hidden';
+  if(away){await roll(false);away=false}
+  eyes(true);shake(pgw,2,300);say('Chi è?');await wait(R?1:1800);
+  say('');eyes(false);await roll(true);away=true;
+  say('Mmm...');await wait(R?1:1600);say('');
+  zzg.style.visibility='';hint.style.visibility='';busy=false});
+ w.style.cursor='pointer';
 }
 const vars=()=>`--b:-${rnd(0,6).toFixed(2)}s;--w:${rnd(6,11).toFixed(1)}s`;
 const F=[[7,34,.5],[19,35,.45],[30,33,.5],[61,35,.45],[66,34,.35],[4,21,.75],[15,23,.7],[22,20,.5],[30,19,.72],[68,20,.7],[9,4,1],[20,6,.6],[28,8,.92],[73,5,.95],[83,12,.55],[91,3,1.05]];
