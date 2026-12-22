@@ -1676,16 +1676,15 @@ async function cardGame(REACT_ORSO,atTree){
  await wait(R?1:700);
  // le mischia: prima piano, poi sempre più veloce, per 5 secondi
  italk('Occhio alle carte!');
- let pos=[0,1],tot=0,d=700,n=0;const flap=setInterval(()=>{ip.classList.remove('ex');void ip.offsetWidth;ip.classList.add('ex')},900);ip.classList.add('ex');
+ let pos=[0,1],tot=0,d=850,n=0;const flap=setInterval(()=>{ip.classList.remove('ex');void ip.offsetWidth;ip.classList.add('ex')},900);ip.classList.add('ex');
  while(tot<5000){
-  const ds=Math.max(55,Math.round(d)),feint=n>2&&Math.random()<.25,dep=ch*(ds>250?.22:.12);
-  C.forEach(c=>c.classList.toggle('fast',ds<170));
+  const ds=Math.max(380,Math.round(d)),feint=n>2&&Math.random()<.2,dep=ch*.2;
   const front=Math.random()<.5?0:1;
   await Promise.all(C.map((c,k)=>{const from=SX[pos[k]],to=feint?from:SX[1-pos[k]],mid=feint?(SX[0]+SX[1])/2-from:(to-from)/2,fr=k===front;
    c.style.zIndex=fr?2:1;
    const kf=[{transform:'translate(0,0) scale(1)'},{transform:`translate(${mid.toFixed(1)}px,${(fr?dep:-dep).toFixed(1)}px) scale(${fr?1.07:.93})`},{transform:`translate(${(to-from).toFixed(1)}px,0) scale(1)`}];
    return c.animate(kf,{duration:R?1:ds,easing:'ease-in-out'}).finished.then(a=>{c.style.left=`${to-cw/2}px`;a.cancel()})}));
-  if(!feint)pos=pos.map(p=>1-p);tot+=ds;d*=.86;n++;
+  if(!feint)pos=pos.map(p=>1-p);tot+=ds;d*=.9;n++;
  }
  clearInterval(flap);ip.classList.remove('ex');
  C.forEach(c=>{c.classList.remove('fast');c.style.zIndex=''});
