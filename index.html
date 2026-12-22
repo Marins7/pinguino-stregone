@@ -774,7 +774,7 @@ function napScene(){
  const up=$n('.upg'),upsv=up.firstElementChild,blk=$n('.blk'),blkf=$n('.blkf'),bed=$n('.bed'),lying=pgw.closest('.breath');
  const say2=txt=>{bub.textContent=txt;bub.hidden=!txt;if(!txt)return;const h=upsv.getBoundingClientRect();bub.style.left=`${h.left+h.width*.5}px`;bub.style.top=`${h.top+h.height*.02}px`};
  const P=(x,y,sc=1,rot=0)=>`translate(${x}px,${y}px) scale(${sc}) rotate(${rot}deg)`;
- const SIT=[230,330],OUT=[440,350],FRONT=[330,470,1.35];
+ const SIT=[230,330],OUT=[440,350],FRONT=[330,520,1.9];
  const mv=(kf,ms,ease='ease-in-out')=>anim(up,kf.map(t=>({transform:t})),{duration:R?1:ms,easing:ease});
  const walkUp=async(a,b,ms)=>{upsv.classList.add('walk');await mv([a,b],ms,'linear');upsv.classList.remove('walk')};
  async function getUp(){
@@ -799,7 +799,7 @@ function napScene(){
  }
  w.addEventListener('click',async e=>{if(busy||e.target.closest('.tbox'))return;busy=true;
   zzg.style.visibility='hidden';hint.style.visibility='hidden';
-  if(woke++){await getUp();zzg.style.visibility='';hint.style.visibility='';busy=false;return}
+  if(woke++){await getUp();zzg.style.visibility='';hint.remove();w.style.cursor='';w.removeAttribute('title');return}
   if(away){await roll(false);away=false}
   eyes(true);shake(pgw,2,300);say('Chi è?');await wait(R?1:1800);
   say('');eyes(false);await roll(true);away=true;
