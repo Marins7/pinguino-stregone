@@ -751,7 +751,7 @@ function napScene(){
  </g>
  <text class="whint" x="20" y="34" text-anchor="start" font-family="Nunito,sans-serif" font-weight="700" font-size="24" fill="#fff">clicca per svegliarlo</text>
  <!-- Zzz -->
- <g class="zzg" font-family="Nunito,system-ui,sans-serif" font-weight="800" fill="#fff" stroke="#3f2fa6" stroke-width="2.5" paint-order="stroke"><g transform="rotate(-14 262 128)"><text class="zq" x="262" y="128" font-size="24" opacity="0" style="transform-box:fill-box;transform-origin:center">z</text></g><g transform="rotate(-14 290 106)"><text class="zq" x="290" y="106" font-size="32" opacity="0" style="transform-box:fill-box;transform-origin:center">z</text></g><g transform="rotate(-14 326 80)"><text class="zq" x="326" y="80" font-size="42" opacity="0" style="transform-box:fill-box;transform-origin:center">Z</text></g><g transform="rotate(-14 374 48)"><text class="zq" x="374" y="48" font-size="54" opacity="0" style="transform-box:fill-box;transform-origin:center">Z</text></g></g>
+ <g class="zzg" font-family="Nunito,system-ui,sans-serif" font-weight="800" fill="#fff" stroke="#3f2fa6" stroke-width="2.5" paint-order="stroke"><g transform="rotate(-12 262 132)"><text class="zq" x="262" y="132" font-size="20" style="opacity:0">z</text></g><g transform="rotate(-12 282 116)"><text class="zq" x="282" y="116" font-size="25" style="opacity:0">z</text></g><g transform="rotate(-12 306 98)"><text class="zq" x="306" y="98" font-size="31" style="opacity:0">Z</text></g><g transform="rotate(-12 334 76)"><text class="zq" x="334" y="76" font-size="38" style="opacity:0">Z</text></g></g>
 </svg>
 <div class="tbox"><p>Shhh... il pinguino stregone sta dormendo</p><p>${t===23?"L'ultimo regalo arriva tra":'Il prossimo regalo arriva tra'}</p><div class="tt" aria-live="off"></div><small>Il regalo di oggi l'hai già riscattato: torna a mezzanotte!</small></div>`;
  document.body.append(w);
@@ -774,7 +774,10 @@ function napScene(){
   zzg.style.visibility='';hint.style.visibility='';busy=false});
  w.style.cursor='pointer';
  // z dei cartoni: compaiono una alla volta ogni 0,3 s, in diagonale e sempre più grandi
- const zq=[...w.querySelectorAll('.zq')];let zi=0;setInterval(()=>{if(zi<zq.length){const z=zq[zi];z.setAttribute('opacity',1);z.animate([{opacity:0,transform:'scale(.4)'},{opacity:1,transform:'none'}],{duration:R?1:200,easing:'ease-out'})}else if(zi===zq.length+3){zq.forEach(z=>z.setAttribute('opacity',0))}zi=(zi+1)%(zq.length+5)},300);
+ const zq=[...w.querySelectorAll('.zq')];
+ const zloop=async()=>{for(;;){
+  zq.forEach((z,n)=>z.animate([{opacity:0,translate:'-4px 6px'},{opacity:1,translate:'0 0',offset:.25},{opacity:1,translate:'2px -3px',offset:.75},{opacity:0,translate:'4px -8px'}],{duration:R?1:2600,delay:R?0:n*300,easing:'ease-in-out',fill:'both'}));
+  await wait(R?400:2600+zq.length*300+300)}};zloop();
 }
 const vars=()=>`--b:-${rnd(0,6).toFixed(2)}s;--w:${rnd(6,11).toFixed(1)}s`;
 const F=[[7,34,.5],[19,35,.45],[30,33,.5],[61,35,.45],[66,34,.35],[4,21,.75],[15,23,.7],[22,20,.5],[30,19,.72],[68,20,.7],[9,4,1],[20,6,.6],[28,8,.92],[73,5,.95],[83,12,.55],[91,3,1.05]];
