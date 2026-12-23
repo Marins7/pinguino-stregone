@@ -204,6 +204,9 @@ h2{font:700 clamp(36px,8vw,52px)/1.05 'Mountains of Christmas',Georgia,serif;mar
 #joy i svg{display:block;width:100%;height:100%}
 #joyhint{position:fixed;z-index:420;right:calc(max(16px,4vw) + 128px);bottom:calc(max(16px,3vh) + 30px);width:130px;text-align:right;font-weight:800;font-size:14px;color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.6);pointer-events:none}
 #note{position:absolute;cursor:pointer;filter:drop-shadow(0 3px 4px rgba(0,0,0,.35))}
+#w24{position:fixed;inset:0;z-index:140;display:block;width:100%;height:100%}
+#w24load{position:fixed;inset:0;z-index:139;display:grid;place-items:center;background:linear-gradient(#0b1a44,#2a4a86 60%,#cfdcf0)}#w24load span{font:700 clamp(30px,8vw,48px)/1.1 'Mountains of Christmas',Georgia,serif;color:#fff;animation:glow 1.2s ease-in-out infinite alternate}
+#lookhint{position:fixed;left:50%;bottom:calc(max(16px,3vh) + 150px);transform:translateX(-50%);z-index:150;font-weight:800;font-size:14px;color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.6);pointer-events:none;white-space:nowrap}
 #noteo{position:fixed;inset:0;z-index:400;display:grid;place-items:center;background:rgba(10,8,30,.55);padding:20px}
 #noteo .paper{position:relative;width:min(86vw,380px);padding:34px 28px 30px;background:#fffaf0;border-radius:6px;box-shadow:0 20px 50px rgba(0,0,0,.5);transform:rotate(-2deg);color:#3a2a1a;font:700 clamp(22px,6vw,28px)/1.35 'Mountains of Christmas',Georgia,serif;text-align:center;background-image:repeating-linear-gradient(transparent 0 37px,#cfe0f0 37px 38px)}
 #noteo .paper small{display:block;margin-top:18px;font:600 13px Nunito,sans-serif;opacity:.6}
@@ -744,7 +747,22 @@ function creak(){const c=MUS.ctx;if(!c||c.state!=='running'||!MUS.on)return;cons
  o.type='sawtooth';o.frequency.setValueAtTime(140,t);o.frequency.linearRampToValueAtTime(210,t+.5);o.frequency.linearRampToValueAtTime(120,t+1.1);
  f.type='bandpass';f.frequency.value=900;f.Q.value=6;v.gain.setValueAtTime(0,t);v.gain.linearRampToValueAtTime(.07,t+.15);v.gain.linearRampToValueAtTime(0,t+1.2);
  o.connect(f);f.connect(v);v.connect(MUS.m);o.start(t);o.stop(t+1.25)}
+// il 24 (prova) in vero 3D; se il telefono non ce la fa resta la versione disegnata
 async function search24(){
+ const ld=document.createElement('div');ld.id='w24load';ld.innerHTML='<span>Cerca il pinguino</span>';document.body.append(ld);
+ const openNote=()=>{if($('#noteo'))return;const o=document.createElement('div');o.id='noteo';o.innerHTML=`<div class="paper" role="dialog" aria-modal="true" aria-label="Il fogliettino">${NOTE24}<small>tocca per chiudere</small></div>`;
+  document.body.append(o);o.firstChild.animate([{transform:'rotate(-14deg) scale(.4)',opacity:0},{transform:'rotate(-2deg)',opacity:1}],{duration:R?1:500,easing:'cubic-bezier(.2,1.3,.4,1)'});setTimeout(()=>o.onclick=()=>o.remove(),450)};
+ const pengSVG=()=>new Promise((ok,ko)=>{let m=peng('#1f7a4d',1);const seen=new Set(),defs=[];
+  const grab=t=>{for(const [,id] of [...t.matchAll(/url\(#([\w-]+)\)|href="#([\w-]+)"/g)].map(x=>[0,x[1]||x[2]])){if(seen.has(id))continue;seen.add(id);const el=document.getElementById(id);if(el){defs.push(el.outerHTML);grab(el.outerHTML)}}};grab(m);
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="-8 -22 136 142" width="480" height="502"><defs>${defs.join('')}</defs>${m}</svg>`;
+  const img=new Image();img.onload=()=>ok(img);img.onerror=ko;img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)});
+ try{const c=document.createElement('canvas');if(!(c.getContext('webgl2')||c.getContext('webgl')))throw 0;
+  const M=await import('./p24.js');$('#flock').style.display='none';hero.style.display='none';
+  setTimeout(()=>ld.remove(),1500);
+  await M.start({makeJoy,creak,openNote,pengSVG,R})}
+ catch(e){console.warn(e);ld.remove();search24old()}
+}
+async function search24old(){
  $('#flock').style.display='none';hero.style.display='none';
  snowPath();
  // porta di legno chiusa sull'igloo
