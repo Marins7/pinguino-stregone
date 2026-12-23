@@ -1,9 +1,9 @@
-// Giorno 24 (prova): il sentiero fino all'igloo e l'igloo in 3D, con i modelli fatti in Blender (room24.glb).
+// Giorno 24: il sentiero fino all'igloo e l'igloo in 3D, con i modelli fatti in Blender (room24.glb).
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './GLTFLoader.js';
 
 export async function start(K){
-const {makeJoy,creak,pengSVG,R,MUS}=K;
+const {makeJoy,creak,pengSVG,R,MUS,play}=K;
 const DEG=Math.PI/180;
 // stessa pianta dell'igloo degli altri giorni (vecchie coordinate: z verso il fondo)
 const RD=2.7,DH=2.25,CZ=-1.45;
@@ -352,7 +352,8 @@ const spell=async()=>{cut=true;stage=3;await lookTo(wpos(nut,.45),500);sfx.magic
  for(let i=0;i<70;i++)spark(hit,rnd(2.6),1.1,-1);[1047,1319,1568,2093].forEach(f=>tone(f,0,1.2,.04));
  // torna a muoversi: si scuote, alza le braccia e saltella
  tween(900,u=>{magicL.intensity=3*(1-u)});const y0=nut.rotation.y;await tween(500,(_,u)=>{nut.rotation.z=.12*Math.sin(u*26)*(1-u)},x=>x);nut.rotation.z=0;
- const y1=nutLook();awake=true;
+ const y1=nutLook();awake=true;play&&play('nut'); // parte la sua marcia
+
  for(let i=0;i<3;i++)await tween(330,(e,u)=>{nut.position.y=Math.sin(u*Math.PI)*.14;nut.rotation.y=y0+angDiff(y1,y0)*Math.min(1,(i+e)/2);arms(i===0?e:i===1?1:1-e);infl(nut,1,Math.sin(u*Math.PI*2)*.6)});
  nut.position.y=0;arms(0);infl(nut,1,0);await say('Mi muovo di nuovo! Grazie, Asia! E ora andiamo a salvare mio fratello!');await wake()};
 
@@ -496,7 +497,7 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;T+=dt;
  if(skyStep)skyStep(dt);
  stepSparks(dt);setView();cam.updateMatrixWorld();placeBubble();renderer.render(scene,cam);requestAnimationFrame(frame)}
 // aggancio per le prove
-window.__p24={get mode(){return mode},get stage(){return stage},get busy(){return busy},get finito(){return finito},get t(){return tPath},set t(v){tPath=v},get pos(){return pos},get bubble(){return bub.style.display!=='none'?bubTxt.textContent:''},get tip(){return tipEl&&tipEl.isConnected?tipEl.textContent:''},get button(){return grab.style.visibility==='visible'?grab.textContent:''},
+window.__p24={get mode(){return mode},get stage(){return stage},get busy(){return busy},get finito(){return finito},get musica(){return MUS&&MUS.cur&&MUS.cur.name},get t(){return tPath},set t(v){tPath=v},get pos(){return pos},get bubble(){return bub.style.display!=='none'?bubTxt.textContent:''},get tip(){return tipEl&&tipEl.isConnected?tipEl.textContent:''},get button(){return grab.style.visibility==='visible'?grab.textContent:''},
  face(id,d=1.05){const it=items.find(i=>i.id===id),p=wpos(it.o,it.h),r=Math.hypot(p.x,p.z)||1,q=id==='tea'||id==='wand'?V2(p.x-.35,p.z-.75):V2(p.x-p.x/r*d,p.z-p.z/r*d);pos.x=q.x;pos.z=q.z;setView();cam.updateMatrixWorld();const e=p.clone().sub(cam.position);yaw=yawTo(e);tYaw=lookYaw=0;tPitch=lookPitch=Math.atan2(e.y,Math.hypot(e.x,e.z))-pitch},
  xy(id){const it=items.find(i=>i.id===id),v=wpos(it.o,it.h).project(cam);return [(v.x+1)/2*innerWidth,(1-v.y)/2*innerHeight,v.z]},info(){return renderer.info.render},vista(d,p=0,g=0){mode='cut';pos.copy(Dw).addScaledVector(n,d);eye=1.15;yaw=yawTo(n.clone().negate())+g;tYaw=lookYaw=0;tPitch=lookPitch=p},fuga(){cut=true;stage=3;busy=true;return wake()},luna(){cut=true;stage=3;busy=true;if(J){J.remove();J=null}IN.visible=false;sl.visible=true;sl.attach(nut);nut.position.copy(nutSeat);nut.rotation.set(0,0,0);setOut(1);presto=true;return fly()}};
 // prima si prepara tutto (anche l'interno), poi si apre la visuale: niente scatti entrando
@@ -516,7 +517,7 @@ await pause(800);mode='enter';
 {const c=new THREE.CatmullRomCurve3([pos.clone(),Dw.clone().addScaledVector(n,1.1),Dw.clone().addScaledVector(n,-.2),inside],false,'centripetal'),y0=yaw,y1=yawTo(aimP.clone().sub(inside));
  await tween(2700,u=>{const p=c.getPointAt(u);pos.set(p.x,0,p.z);const k=outK();setOut(k);doorGlow.material.opacity=.9*k;eye=1.05+.25*k;yaw=y0+angDiff(y1,y0)*smooth(.62,1,u)})}
 await door;mode='inside';
-J=makeJoy();{const h=document.querySelector('#joyhint');if(h)h.style.display='none'}tip('Shhh... il pinguino stregone dorme',3400);
+J=makeJoy();{const h=document.querySelector('#joyhint');if(h)h.style.display='none'}tip('Non svegliare il pinguino!',4500);
 hintEl=document.createElement('div');hintEl.id='lookhint';hintEl.textContent='Trascina il dito per guardarti intorno';hintEl.style.fontSize='13px';document.body.append(hintEl);setTimeout(()=>hintEl.animate([{opacity:1},{opacity:0}],{duration:800,fill:'forwards'}).finished.then(()=>hintEl.remove()),5000);
 setTimeout(()=>{if(stage===0&&!busy&&mode==='inside')tip('Tocca le rennette, la tisana... e lo schiaccianoci',4200)},6500);
 }
