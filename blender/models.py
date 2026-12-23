@@ -22,47 +22,29 @@ BLUE=mat('blue','#1d3b8a',.5);SKIN=mat('skin','#f3cfae',.6);NUTBLK=mat('nutBlack
 LEAF=mat('leaf','#2e8b57',.6);BERRY=mat('berry','#d62839',.3);ROCK=mat('rock','#6d82ad',.95)
 BASKET=mat('basket','#b0804c',.9);PURPLE=mat('rugPurple','#5b3fd0',.95)
 
+from sculpt import *
 # coperta rossa con stelle (texture)
 def bl_tex(u,v):
-    import math
-    r,g,b=raw('#c8202f')
-    for (cx,cy,R) in [(.15,.25,.06),(.45,.65,.05),(.75,.3,.07),(.3,.85,.04),(.85,.8,.05),(.6,.08,.04)]:
-        dx,dy=u-cx,v-cy;d=math.hypot(dx,dy);a=math.atan2(dy,dx);k=R*(.55+.45*math.cos(5*a))
-        if d<k:return raw('#fff2d0')
-    if (u*8)%1<.04 or (v*8)%1<.04:return raw('#b01b28')
-    return (r,g,b)
-BLANKET=mat('blanket','#ffffff',.95,img=image('blanketTex',96,96,bl_tex))
+    # u lungo il letto (0,70 m), v di traverso (1,18 m): stelle vere, non stirate
+    x,y=u*.70,v*1.18
+    if x<.075:return raw('#fff6ea') if not (.058<x<.064 and (y*28)%1<.6) else raw('#d9c7b4')
+    if x>.665 and x<.677 or min(y,1.18-y)<.035 and min(y,1.18-y)>.023:return raw('#ffe3d3')
+    for cx,cy,r,a in STARS:
+        dx,dy=x-cx,y-cy;d=math.hypot(dx,dy)
+        if d<r:
+            t=(math.atan2(dy,dx)+a)%(2*PI/5);t=min(t,2*PI/5-t);ri=r*.47
+            # lato della stella tra punta (r,0) e rientranza (ri,36 gradi)
+            px,py=d*math.cos(t),d*math.sin(t);qx,qy=ri*math.cos(PI/5),ri*math.sin(PI/5)
+            if (qx-r)*(py)-(qy)*(px-r)>0:return raw('#ffdcd2')
+    return raw('#c5203a')
+STARS=[(.17,.20,.034,.3),(.33,.10,.026,.9),(.5,.21,.036,.1),(.20,.44,.03,.7),(.36,.36,.036,.4),(.55,.42,.028,1.),(.17,.70,.036,.2),(.40,.62,.03,.8),(.57,.70,.036,.5),(.24,.93,.032,.9),(.42,.88,.036,.2),(.57,1.03,.028,.6),(.3,1.08,.03,.4)]
+BLANKET=mat('blanket','#ffffff',.95,img=image('blanketTex',420,708,bl_tex))
 def plank_tex(u,v):
     import math
     k=(u*5)%1;base=raw('#7a4a26');g=.85+.15*math.sin(v*40+u*13)+.08*math.sin(v*97)
     if k<.04 or k>.96:return raw('#3e220e')
     return tuple(c*g for c in base)
 DOORW=mat('doorWood','#ffffff',.7,img=image('doorTex',64,128,plank_tex))
-
-def penguin_head(P,F=None):
-    F=F if F is not None else []
-    """testa del pinguino stregone che dorme; faccia verso -Y, alto +Z"""
-    F.append(obj('pHead',sphere(.15,u=32,v=20,scale=(1,.95,1)),BLACK,P))
-    F.append(obj('pFace',sphere(.13,loc=(0,-.075,-.02),scale=(.9,.6,.85),u=32,v=20),WHITE,P))
-    # becco morbido
-    F.append(obj('pBeak',cyl(.04,.006,.1,16,loc=(0,-.165,-.03),rot=(PI/2,0,0)),ORANGE,P,sub=1))
-    for s in (-1,1):
-        tube('pEye%d'%s,[(s*.075,-.152,.006),(s*.05,-.162,.02),(s*.025,-.155,.006)],.0065,BLACK,P,res=8)
-        F.append(obj('pCheek%d'%s,sphere(.025,loc=(s*.075,-.135,-.04),scale=(1,.4,.7)),PINK,P))
-    # barba bianca da stregone
-    F.append(obj('pBeard',sphere(.055,loc=(0,-.12,-.1),scale=(1,.55,1.2),u=20,v=14),WHITE,P,sub=1))
-    # cappello da mago piegato con stelle
-    H=empty('pHat',P,(0,.04,.12),(.15,.3,0))
-    hb=lathe([(0.15,0),(.145,.03),(.11,.1),(.075,.2),(.04,.3),(.015,.38),(0,.4)],32)
-    def bend(o):
-        m=o.modifiers.new('bd','SIMPLE_DEFORM');m.deform_method='BEND';m.angle=math.radians(-70);m.deform_axis='Y';m.origin=None
-    obj('pHatCone',hb,HAT,H,mods=bend,sub=1)
-    obj('pHatBrim',torus(.145,.018,40,10,scale=(1,1,.7)),HATB,H,sub=1)
-    for i,(a,z) in enumerate([(-1.6,.07),(-2.4,.11),(-.8,.12),(-1.9,.16)]):
-        r=.135-z*.26;st=prism(star_pts(.028,.012),.008);obj('pHatStar%d'%i,st,GOLD,H,loc=(math.cos(a)*r,math.sin(a)*r,z),rot=(PI/2-.3,0,a+PI/2),bevel=.002,bseg=1)
-    # sciarpa
-    obj('pScarf',torus(.12,.035,32,12,loc=(0,.0,-.13),scale=(1,1,.8)),GREEN,P,sub=1)
-    obj('pScarfTail',box(.06,.02,.16,loc=(.08,-.1,-.2),rot=(0,.3,.2)),GREEN,P,bevel=.008)
 
 # ================== LETTO ==================
 def build_bed():
@@ -81,52 +63,53 @@ def build_bed():
             obj('bedKnob',sphere(.04),GOLD,R,loc=(x,y,h+.01))
     # materasso, lenzuolo e cuscino
     obj('bedMattress',box(L-.1,Wd-.06,.14,loc=(0,0,.36)),SHEET,R,bevel=.04,bseg=4)
-    obj('bedPillow',box(.3,.5,.12,loc=(-L/2+.24,0,.47)),SHEET,R,bevel=.05,bseg=3,sub=2)
-    # il pinguino è un corpo unico sdraiato sotto la coperta: testa sul cuscino, pancia in su
-    HC=Vector((-.4,-.02,.66))
-    def top(x,y):  # altezza del corpo sotto la coperta
-        q=1-((x+.02)/.36)**2-(y/.22)**2
-        return .53+.15*math.sqrt(q) if q>0 else 0
-    def smax(a,b,k=35):return math.log(math.exp(k*a)+math.exp(k*b))/k
-    pb=blobby('pBody',[('ELLIPSOID',(-.02,0,.53),.3,(1.15,.72,.5)),('BALL',(-.27,0,.6),.17),('BALL',(-.33,0,.63),.13)],BLACK,R)
-    pc=blobby('pChest',[('ELLIPSOID',(-.25,0,.665),.13,(1,.95,.5))],WHITE,R)
-    # coperta: telo morbido che segue la forma del pinguino (e dei piedi)
-    bm=B();nx,ny=40,26;x0,x1=-L/2+.4,L/2-.02;W2=Wd/2+.06;V=[]
-    for i in range(nx+1):
-        row=[]
-        for j in range(ny+1):
-            x=x0+(x1-x0)*i/nx;y=-W2+2*W2*j/ny;base=.455
-            ay=abs(y)
-            if ay>Wd/2-.04:base=.455-(ay-(Wd/2-.04))*2.6
-            feet=sum(.07*math.exp(-((x-.36)/.05)**2-((y-s_*.07)/.045)**2) for s_ in (-1,1))
-            z=smax(base,top(x,y)+.03)+feet+.006*math.sin(x*30+y*9)
-            row.append(bm.verts.new((x,y,max(.2,z))))
-        V.append(row)
+    # posa: seduto contro il cuscino, girato verso la stanza; e' tutto un corpo solo
+    al=.80;up=A((-math.cos(al),0,math.sin(al)));fw=A((math.sin(al),0,math.cos(al)));sd=np.cross(up,fw)*1.
+    fr=fw*math.cos(.95)+A((0,-1,0))*math.sin(.95);fr/=np.linalg.norm(fr);yy=-fr;xx=np.cross(yy,up)
+    PT=(np.stack([xx,yy,up],1),A((-.06,-.01,.50)))
+    full,trunk,wings=penguin(R,PT)
+    inv=lambda p:(p-PT[1])@PT[0]
+    # cuscini morbidi (stesso metodo: una superficie sola)
+    def pillow(c,Rm,a,b,t):
+        def f(p):
+            q=(p-A(c))@Rm;u=np.clip(np.abs(q[...,0])/a,0,1.2);v=np.clip(np.abs(q[...,1])/b,0,1.2)
+            th=t*np.sqrt(np.clip((1-u**3.2)*(1-v**3.2),0,1))+.004
+            e=smax(np.abs(q[...,0])-a*(1-.07*(1-v**2)),np.abs(q[...,1])-b*(1-.07*(1-u**2)),.03)
+            return smax(e,(np.abs(q[...,2])-th)*.6,.012)
+        return f
+    pc=PT[1]+up*.40-fw*.185
+    f1=pillow((-.47,0,.475),np.eye(3),.17,.29,.055);f2=pillow(pc,np.stack([up,A((0,1,0)),fw],1),.17,.27,.075)
+    sheetc=lambda p,n:np.tile(lin('#fbf8f2'),(len(p),1))
+    sculpt('pillowSculpt1',f1,(-.66,-.32,.39),(-.27,.32,.56),.01,2600,PAINT,R,sheetc,ao=.4)
+    sculpt('pillowSculpt2',lambda p:smax(f2(p),-(trunk(inv(p))-.001),.01),tuple(pc-A((.22,.31,.22))),tuple(pc+A((.22,.31,.22))),.01,3600,PAINT,R,sheetc,ao=.4)
+    # coperta: appoggiata davvero sul corpo (altezza presa dal pinguino) e poi ammorbidita
+    from scipy.ndimage import gaussian_filter
+    x0,x1=-.10,L/2-.05;hw=Wd/2-.01;drop=.24;ns=121;nx=64
+    S=np.linspace(-(hw+drop),hw+drop,ns);X=np.linspace(x0,x1,nx);GX,GS=np.meshgrid(X,S,indexing='ij')
+    # corpo + gambe sotto la coperta
+    def under(p):
+        d=trunk(inv(p))
+        for s_ in (-1,1):d=smin(d,path(p,[(.0,s_*.08-.01,.5),(.2,s_*.085-.01,.49),(.30,s_*.09-.01,.52)],[.09,.06,.05],.05),.06)
+        return d
+    yt=np.clip(GS,-hw,hw);Z=np.full(GX.shape,.44);zz=np.full(GX.shape,1.1);act=np.ones(GX.shape,bool)
+    for _ in range(160):
+        d=under(np.stack([GX,yt,zz],-1).reshape(-1,3)).reshape(GX.shape);zz=zz-np.maximum(d*.7,.0005)*act;act&=(d>.001)&(zz>.44)
+    Z=np.maximum(.44,np.where(zz>.44,zz,.44));Z=gaussian_filter(Z,(1.6,2.6),mode='nearest');Z=np.maximum(Z,np.where(zz>.44,zz,.44)-.004)+.022
+    ov=np.clip(np.abs(GS)-hw,0,None);r=.05;ang=np.clip(ov/r,0,PI/2);yo=r*np.sin(ang);zo=r*(1-np.cos(ang))+np.clip(ov-r*PI/2,0,None)
+    fall=np.clip(ov/drop,0,1);wave=(.016*np.sin(GX*31+np.sign(GS)*1.1)+.009*np.sin(GX*67+2))*fall
+    Y=np.sign(GS)*(np.abs(yt)+yo+wave+.02*fall);Zb=Z-zo;Xb=GX+.0*GS
+    Zb+=.0035*np.sin(GX*38+GS*17)*(1-fall)
+    bm=B();VV=[[bm.verts.new((Xb[i,j],Y[i,j],Zb[i,j])) for j in range(ns)] for i in range(nx)]
+    uvl=bm.loops.layers.uv.new();mp={}
     for i in range(nx):
-        for j in range(ny):bm.faces.new((V[i][j],V[i+1][j],V[i+1][j+1],V[i][j+1]))
-    uv=bm.loops.layers.uv.new()
+        for j in range(ns):mp[VV[i][j]]=((X[i]-x0)/(x1-x0),(S[j]-S[0])/(S[-1]-S[0]))
+    for i in range(nx-1):
+        for j in range(ns-1):bm.faces.new((VV[i][j],VV[i+1][j],VV[i+1][j+1],VV[i][j+1]))
     for f in bm.faces:
-        for l in f.loops:l[uv].uv=((l.vert.co.x-x0)/(x1-x0)*1.5,(l.vert.co.y+W2)/(2*W2))
-    o=obj('blanket',bm,BLANKET,R,solid=.025,sub=1)
-    # risvolto della coperta (bordo bianco rimboccato)
-    fz=top(x0,0)+.05
-    obj('bedFold',cyl(.035,.035,Wd+.08,24,loc=(x0,0,0),rot=(PI/2,0,0)),SHEET,R,sub=1,mods=None) if False else None
-    bf=B();pts=[]
-    for j in range(31):
-        y=-(Wd/2-.03)+2*(Wd/2-.03)*j/30;base=.47
-        pts.append((x0+.01,y,max(.25,smax(base,top(x0,y)+.04))))
-    obj('bedFold',cyl(.032,.032,Wd-.02,24,loc=(x0+.01,0,.49),rot=(PI/2,0,0)),SHEET,R,bevel=.025,bseg=4)
-    # testa (stessa testa di prima, girata con la faccia in su e verso chi guarda)
-    f=Vector((.1,-.94,.34)).normalized();up=Vector((-.4,.25,1));up=(up-f*up.dot(f)).normalized()
-    Y=-f;Z=up;X=Y.cross(Z)
-    M=Matrix((X,Y,Z)).transposed()
-    P=empty('penguin',R,tuple(HC),tuple(M.to_euler()))
-    F=[];penguin_head(P,F)
-    # alette appoggiate sopra la coperta
-    for s_ in (-1,1):
-        x,y=x0+.06,s_*.15;z=smax(.455,top(x,y)+.03)+.03
-        F.append(obj('pWing%d'%s_,sphere(.07,scale=(1.3,.55,.3),u=24,v=14),BLACK,R,loc=(x,y,z),rot=(0,-.3,-s_*.25),sub=1))
-    fuse('penguinF',F+[pb,pc],R,base='pengBlack',voxel=.004,smooth=3,target=12000)
+        for l in f.loops:l[uvl].uv=mp[l.vert]
+    o=obj('blanket',bm,BLANKET,R,solid=.02,bevel=.008,bseg=2)
+    if len(o.data.polygons)>9000:
+        d=o.modifiers.new('d','DECIMATE');d.ratio=.5;bake(o);finish(o,True)
     # comodino con lampada
     N=empty('nightstand',R,(-L/2-.3,0,0))
     obj('nsBody',box(.32,.32,.42,loc=(0,0,.21)),WOOD,N,bevel=.02)
@@ -137,14 +120,19 @@ def build_bed():
     # tappetino
     obj('bedRug',box(.95,.45,.012,loc=(.05,-.6,.006)),PURPLE,R,bevel=.005)
     # zeta: punto da cui partono
-    empty('zz',R,(-L/2+.3,-.1,.85))
+    empty('zz',R,(-.17,-.14,1.0))
 build_bed()
 
 # ================== CAMINO ==================
 def build_fire():
     R=root('fireplace');W,H,D=1.0,1.05,.38;ow,oh=.56,.5
-    obj('fpBody',box(W-.04,D-.04,H,loc=(0,.02,H/2)),MORTAR,R)
-    obj('fpInner',box(ow+.02,.3,oh+.02,loc=(0,-.05,.06+oh/2)),SOOT,R)
+    # corpo con il focolare davvero vuoto (prima era un blocco pieno e nascondeva legna e fiamme)
+    bw=(W-.04-ow-.02)/2
+    for s_ in (-1,1):obj('fpSide',box(bw,D-.04,H,loc=(s_*(ow/2+.01+bw/2),.02,H/2)),MORTAR,R)
+    obj('fpTop',box(ow+.04,D-.04,H-.06-oh,loc=(0,.02,(H+.06+oh)/2)),MORTAR,R)
+    obj('fpBack',box(ow+.04,.07,oh+.08,loc=(0,.145,.03+oh/2)),SOOT,R)
+    for s_ in (-1,1):obj('fpIn',box(.012,.25,oh+.02,loc=(s_*(ow/2+.008),-.015,.06+oh/2)),SOOT,R)
+    obj('fpInTop',box(ow,.25,.012,loc=(0,-.015,.06+oh)),SOOT,R);obj('fpInFloor',box(ow+.02,.26,.05,loc=(0,-.01,.03)),SOOT,R)
     # pietre
     rows=7;y=-D/2
     for r in range(rows):
@@ -181,59 +169,12 @@ def build_fire():
         tube('hook',[(x,y-.08,H+.01),(x,y-.12,H+.0),(x,y-.12,H-.03)],.005,GOLD,R,res=4)
     # fiamme (animate dal sito)
     for i,(x,h) in enumerate([(-.09,.26),(.08,.22),(0,.34),(.0,.17)]):
-        f=lathe([(0,0),(.06,.04),(.055,.1),(.035,.18),(.012,.26),(0,.3)],20,scale=(1,1,h/.3))
+        f=lathe([(.061*math.sin(PI*min(1,(k/14)**.62))**.9*(1-.25*k/14)+.0004,.3*k/14) for k in range(15)],20,scale=(1,1,h/.3))
         cl=['#ff7a1f','#ff9a2f','#ffc23a','#fff0a0'][i]
         obj('flame%d'%i,f,mat('flame%d'%i,cl,1,0,cl,4.),R,loc=(x,-.06,.1))
 build_fire()
 
 # ================== RENNE ==================
-def chain(a,b,r0,r1,n=7):
-    a=Vector(a);b=Vector(b);return [('BALL',tuple(a+(b-a)*k/(n-1)),r0+(r1-r0)*k/(n-1)) for k in range(n)]
-def deer(name,lying):
-    R=root(name);by=.27 if lying else .5
-    FURT=mat('antler','#c9a06a',.7);INEAR=mat('earPink','#e8a89a',.8)
-    body=[('ELLIPSOID',(0,0,by),.26,(.85,1.3,.85)),('BALL',(0,-.2,by+.03),.2),('BALL',(0,.22,by+.02),.19)]
-    body+=chain((0,-.24,by+.12),(0,-.31,by+.3),.14,.12,6)
-    body+=[('BALL',(0,-.35,by+.42),.18)]
-    legs=[]
-    if lying:
-        for s_ in (-1,1):
-            legs+=chain((s_*.12,-.17,by-.08),(s_*.11,-.36,.06),.09,.06,8)
-            legs+=[('BALL',(s_*.15,.16,by-.08),.17)]+chain((s_*.16,.12,.07),(s_*.14,-.06,.06),.07,.055,7)
-    else:
-        for s_ in (-1,1):
-            legs+=chain((s_*.12,-.2,by-.12),(s_*.115,-.2,.07),.085,.056,10)
-            legs+=[('BALL',(s_*.12,.22,by-.06),.15)]+chain((s_*.12,.23,by-.14),(s_*.115,.23,.07),.085,.056,10)
-    FF=[blobby(name+'Body',body+legs,FUR,R)]
-    FF.append(blobby(name+'Belly',[('ELLIPSOID',(0,-.05,by-.11),.2,(.7,1.2,.55)),('ELLIPSOID',(0,-.27,by+.12),.12,(.8,.6,1.2))],FURL,R))
-    FF.append(blobby(name+'Muzzle',[('ELLIPSOID',(0,-.49,by+.37),.12,(.9,1.1,.75))],FURL,R))
-    obj(name+'Nose',sphere(.048),NOSE,R,loc=(0,-.585,by+.4))
-    obj(name+'NoseHi',sphere(.012),WHITE,R,loc=(-.015,-.62,by+.42))
-    for s in (-1,1):
-        FF.append(obj(name+'EyeW',sphere(.045,scale=(1,.7,1.15)),WHITE,R,loc=(s*.07,-.455,by+.475)))
-        obj(name+'Eye',sphere(.028),EYE,R,loc=(s*.068,-.485,by+.475))
-        obj(name+'EyeHi',sphere(.009),WHITE,R,loc=(s*.06,-.508,by+.49))
-        FF.append(obj(name+'Brow',sphere(.03,scale=(1.2,.3,.25)),FURD,R,loc=(s*.07,-.46,by+.535),rot=(0,s*.2,0)))
-        E=empty('ear',R,(s*.14,-.32,by+.52),(0,s*1.0,s*-.2))
-        FF.append(obj(name+'Ear',sphere(.07,scale=(.5,.3,1),u=20,v=12),FUR,E,sub=1))
-        FF.append(obj(name+'EarIn',sphere(.05,scale=(.35,.12,.75),u=16,v=10),INEAR,E,loc=(0,-.016,0)))
-        # corna morbide e curve, color nocciola
-        b0=Vector((s*.06,-.3,by+.56))
-        main=[b0,b0+Vector((s*.05,.0,.1)),b0+Vector((s*.11,.04,.18)),b0+Vector((s*.13,.1,.24))]
-        FF.append(tube(name+'Ant',[tuple(p) for p in main],.02,FURT,R,res=8,taper=[1,.9,.75,.5]))
-        p1=main[1];FF.append(tube(name+'AntB',[tuple(p1),tuple(p1+Vector((s*-.01,-.04,.06))),tuple(p1+Vector((s*-.0,-.06,.11)))],.015,FURT,R,res=6,taper=[1,.8,.5]))
-        p2=main[2];FF.append(tube(name+'AntC',[tuple(p2),tuple(p2+Vector((s*.05,-.02,.04))),tuple(p2+Vector((s*.08,-.02,.08)))],.013,FURT,R,res=6,taper=[1,.8,.5]))
-    FF.append(obj(name+'Tail',sphere(.055,scale=(.9,.7,1)),FURL,R,loc=(0,.39,by+.12),sub=1))
-    obj(name+'Collar',torus(.118,.024,36,10,loc=(0,-.275,by+.2),rot=(.33,0,0)),RED,R,sub=1)
-    obj(name+'Bell',lathe([(0,0),(.035,.005),(.03,.03),(.015,.05),(0,.055)],16),BELL,R,loc=(0,-.39,by+.1),sub=1)
-    if not lying:
-        for s_ in (-1,1):
-            for y0 in (-.2,.23):FF.append(obj(name+'Hoof',cyl(.062,.056,.07,20,loc=(s_*.115,y0,.035)),HOOF,R,bevel=.015))
-    else:
-        for s_ in (-1,1):
-            FF.append(obj(name+'HoofF',cyl(.06,.055,.07,20,loc=(s_*.11,-.42,.055),rot=(PI/2,0,0)),HOOF,R,bevel=.015))
-            FF.append(obj(name+'HoofH',cyl(.055,.05,.06,20,loc=(s_*.14,-.1,.055),rot=(PI/2,0,0)),HOOF,R,bevel=.015))
-    fuse(name+'F',FF,R,base=FUR.name,voxel=.006,smooth=6,target=14000)
 deer('deerStand',False);deer('deerLie',True)
 
 # ================== ALBERI ==================
@@ -332,29 +273,11 @@ build_table()
 
 # ================== SCHIACCIANOCI ==================
 def build_nut():
-    R=root('nutcracker');N=[]
-    for s in (-1,1):
-        N.append(obj('nLeg',lathe([(0,0),(.04,0),(.04,.18),(0,.18)],16,loc=(s*.05,0,.04)),BLUE,R))
-        N.append(obj('nBoot',box(.08,.12,.06,loc=(s*.05,-.015,.03)),NUTBLK,R,bevel=.02,bseg=3))
-    N.append(obj('nBody',lathe([(0,.2),(.08,.2),(.1,.24),(.1,.38),(.085,.42),(0,.42)],24),RED,R,sub=1))
-    obj('nBelt',cyl(.103,.103,.035,24,loc=(0,0,.235)),NUTBLK,R,bevel=.005)
-    obj('nBuckle',box(.04,.01,.03,loc=(0,-.104,.235)),GOLD,R,bevel=.004)
-    for z in (.29,.33,.37):obj('nBtn',sphere(.012),GOLD,R,loc=(0,-.1,z))
-    for s in (-1,1):
-        N.append(obj('nArm',lathe([(0,0),(.032,0),(.03,.16),(0,.16)],14,loc=(s*.12,0,.24),rot=(0,s*.12,0)),RED,R,sub=1))
-        obj('nCuff',torus(.03,.01,16,8,loc=(s*.13,0,.25)),GOLD,R)
-        N.append(obj('nHand',sphere(.03),WHITE,R,loc=(s*.135,0,.22)))
-        N.append(obj('nEpau',sphere(.04,scale=(1,1,.5)),GOLD,R,loc=(s*.1,0,.41)))
-    N.append(obj('nHead',sphere(.075,u=28,v=18),SKIN,R,loc=(0,0,.49)))
-    N.append(obj('nMoust',sphere(.04,scale=(1.6,.6,.5)),WHITE,R,loc=(0,-.065,.47),sub=1))
-    N.append(obj('nBeard',sphere(.05,scale=(1.2,.6,1)),WHITE,R,loc=(0,-.04,.43),sub=1))
-    for s in (-1,1):obj('nEye',sphere(.01),NUTBLK,R,loc=(s*.027,-.07,.505))
-    N.append(obj('nNose',sphere(.016),mat('nNose','#e89a8a',.5),R,loc=(0,-.077,.49)))
-    N.append(obj('nHat',lathe([(0,0),(.08,0),(.085,.16),(.0,.17)],28,loc=(0,0,.53)),NUTBLK,R,bevel=.006))
-    obj('nHatBand',torus(.081,.01,28,8,loc=(0,0,.545)),GOLD,R)
-    N.append(obj('nPlume',sphere(.03,scale=(.7,.7,1.4)),RED,R,loc=(0,0,.72),sub=1))
-    obj('nBadge',sphere(.022,scale=(1,.5,1)),GOLD,R,loc=(0,-.08,.6))
-    fuse('nutF',N,R,base='red',voxel=.004,smooth=4,target=12000)
+    R=root('nutcracker');nut_sculpt(R)
+    obj('nBelt',lathe([(.09,0),(.1025,.004),(.1035,.0175),(.1025,.031),(.09,.035)],32,loc=(0,0,.222),scale=(1,.96,1)),NUTBLK,R)
+    obj('nBuckle',box(.04,.008,.032,loc=(0,-.1,.24)),GOLD,R,bevel=.004)
+    obj('nHatBand',torus(.0785,.008,32,10,loc=(0,.002,.552)),GOLD,R)
+    obj('nBadge',sphere(.021,scale=(1,.35,1.1)),GOLD,R,loc=(0,-.082,.625))
 build_nut()
 
 # ================== LAMPIONE E LANTERNA ==================
@@ -582,7 +505,7 @@ for R in roots:
     def walk(o):
         for c in o.children:
             walk(c)
-            if c.type=='MESH' and not c.name.startswith(KEEP):
+            if c.type=='MESH' and not c.name.startswith(KEEP) and 'Sculpt' not in c.name:
                 m=c.data.materials[0].name if c.data.materials else 'none';groups.setdefault(m,[]).append(c)
     walk(R)
     for m,objs in groups.items():
@@ -605,5 +528,5 @@ for R in roots:
 # ---------- esporta ----------
 for o in bpy.data.objects:
     o.select_set(True)
-bpy.ops.export_scene.gltf(filepath=OUT,export_format='GLB',export_apply=True,export_yup=True,export_texcoords=True,export_normals=True,export_materials='EXPORT',export_image_format='WEBP' if False else 'AUTO')
+bpy.ops.export_scene.gltf(filepath=OUT,export_format='GLB',export_apply=True,export_yup=True,export_texcoords=True,export_normals=True,export_materials='EXPORT',export_vertex_color='MATERIAL',export_image_format='WEBP' if False else 'AUTO')
 print('OK',len(bpy.data.objects))

@@ -15,7 +15,7 @@ const W=p=>new THREE.Vector3(p[0],p[1],-p[2]);
 const atR=(p,r)=>{const v=W(p);v.y=0;return v.normalize().multiplyScalar(r)};
 
 // ---------- modelli ----------
-const gltf=await new GLTFLoader().loadAsync('./room24.glb');
+const gltf=await new GLTFLoader().loadAsync('./room24.glb?v=6');
 const LIB=gltf.scene;
 LIB.traverse(o=>{if(o.isMesh){const m=o.material;if(m&&m.map)m.map.anisotropy=4}});
 const model=(name)=>{const o=LIB.getObjectByName(name);if(!o)throw new Error('manca '+name);const c=o.clone(true);c.position.set(0,0,0);c.rotation.set(0,0,0);c.scale.set(1,1,1);return c};
@@ -34,6 +34,11 @@ const cam=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.04,400);scene.a
 const fit=()=>{renderer.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.fov=innerWidth<innerHeight?72:58;cam.updateProjectionMatrix()};
 addEventListener('resize',fit);fit();
 
+// riflessi per i metalli (senza, l'oro sembra nero): un piccolo ambiente caldo, solo sui materiali metallici
+{const es=new THREE.Scene();es.add(new THREE.Mesh(new THREE.SphereGeometry(10,24,12),new THREE.MeshBasicMaterial({color:0x6f6a78,side:THREE.BackSide})));
+ for(const [x,y,z,s,c] of [[4,6,3,2.6,0xfff1d6],[-5,3,-4,2,0xffc98a],[0,7,-2,2.2,0xffffff],[5,-1,-5,1.8,0x9db4e8]]){const m=new THREE.Mesh(new THREE.SphereGeometry(s,16,10),new THREE.MeshBasicMaterial({color:new THREE.Color(c).multiplyScalar(4)}));m.position.set(x,y,z);es.add(m)}
+ const pm=new THREE.PMREMGenerator(renderer),env=pm.fromScene(es,.04).texture;pm.dispose();
+ LIB.traverse(o=>{if(o.isMesh&&o.material.metalness>.25){o.material.envMap=env;o.material.envMapIntensity=.9}})}
 // ---------- utilità ----------
 const canvasTex=(w,h,draw,rep)=>{const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;if(rep){t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(...rep)}return t};
 const std=(color,o={})=>new THREE.MeshStandardMaterial({color,roughness:.85,metalness:0,...o});
@@ -133,7 +138,7 @@ fire.updateMatrixWorld();fireL.position.copy(fire.localToWorld(new THREE.Vector3
 blob(FIREP.x,FIREP.z,.65,.4,IN,.5,fire.rotation.y);
 {const l=put('lantern',LANTP,IN);glowAt(l,'glow',0xffc46a,.55,.85)}
 rug(DEER2.x,DEER2.z,.66,.46,'#b3202c','#ffc94a');
-put('deerLie',DEER2,IN,Math.atan2(-DEER2.x,-DEER2.z)+.9);blob(DEER2.x,DEER2.z,.45,.45,IN,.45);
+put('deerLie',DEER2,IN,Math.atan2(-DEER2.x,-DEER2.z)+.35);blob(DEER2.x,DEER2.z,.45,.45,IN,.45);
 put('deerStand',DEER1,IN,Math.atan2(-DEER1.x,-DEER1.z)-.6);blob(DEER1.x,DEER1.z,.3,.45,IN,.5);
 put('basket',BASKP,IN);blob(BASKP.x,BASKP.z,.26,.26,IN,.5);
 {const t=put('xtree',TREEP,IN,null,.72);glowAt(t,'glowpt',0xffe2a0,.16,.55);blob(TREEP.x,TREEP.z,.65,.65,IN,.6)}
@@ -254,7 +259,7 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;T+=dt;
  if(IN.visible){flames.forEach((f,i)=>{f.scale.y=.8+.35*Math.abs(Math.sin(T*(7+i*1.7)+i));f.scale.x=f.scale.z=.9+.15*Math.sin(T*9+i)});fg.material.opacity=.75+.2*Math.sin(T*11);fireL.intensity=fireBase*(.85+.15*Math.sin(T*13)*Math.sin(T*7.3));
   bulbs.forEach(([g,i])=>{g.material.opacity=.3+.35*(.5+.5*Math.sin(T*2+i*1.3))});
   if(ball)ball.material.emissiveIntensity=.5+.25*Math.sin(T*2);
-  if(blanket)blanket.scale.y=1+.03*Math.sin(T*1.7);
+  if(blanket)blanket.scale.y=1.008+.008*Math.sin(T*1.7);
   for(const z of Zs){const ph=(T%3.2)/3.2,st=z.i*.12,u=Math.max(0,Math.min(1,(ph-st)/.5));
    z.s.position.set(z.base.x+u*.04,z.base.y+u*.05,z.base.z);z.s.material.opacity=ph<st?0:ph<st+.15?(ph-st)/.15:ph<.75?1:Math.max(0,1-(ph-.75)/.2)}
 }
