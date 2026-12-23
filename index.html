@@ -1497,6 +1497,41 @@ async function notice(){
 // ---- 24: lo schiaccianoci si sveglia ----
 const nsay=document.createElement('div');nsay.className='nsay';nsay.hidden=true;nsay.setAttribute('role','status');document.body.append(nsay);
 const shake=(el,px=6,ms=500)=>el.animate([0,1,2,3,4,5,6].map(i=>({translate:i===6?'0 0':`${i%2?-px:px}px 0`})),{duration:R?1:ms});
+// schiaccianoci di legno: gambe rigide che fanno perno sull'anca, busto che dondola da un piede all'altro,
+// braccia dritte che oscillano a scatti e mascella che fa clac a ogni passo
+function woodNut(root){
+ const NS='http://www.w3.org/2000/svg',q=sel=>root.querySelector(sel);
+ const wrap=(cls,els,pv)=>{els=els.filter(Boolean);if(!els.length)return;const g=document.createElementNS(NS,'g');g.setAttribute('class',cls);
+  if(pv){g.style.transformBox='fill-box';g.style.transformOrigin='50% 0'}els[0].before(g);els.forEach(e=>g.append(e))};
+ // la riga dorata delle gambe è un unico tratto: la divido in due
+ const st=q('path[d="M6 37v11M18 37v11"]');let s1=null,s2=null;
+ if(st){s1=st.cloneNode();s1.setAttribute('d','M6 37v11');s2=st.cloneNode();s2.setAttribute('d','M18 37v11');st.replaceWith(s1);s1.after(s2)}
+ wrap('nlL',[q('rect[x="5"][y="36"]'),s1,q('rect[x="4"][y="48"]')],1);
+ wrap('nlR',[q('rect[x="13"][y="36"]'),s2,q('rect[x="12.5"][y="48"]')],1);
+ wrap('naL',[q('rect[x="0"][y="23"]'),q('circle[cx="2.2"]')],1);
+ wrap('naR',[q('rect[x="19.5"][y="23"]'),q('circle[cx="21.8"]')],1);
+ wrap('njaw',[q('path[d="M8 21q4 5 8 0v2q-4 3-8 0z"]')]);
+}
+function tock(){const c=MUS.ctx;if(!c||c.state!=='running'||!MUS.on)return;const t=c.currentTime,o=c.createOscillator(),v=c.createGain();
+ o.type='triangle';o.frequency.setValueAtTime(1150,t);o.frequency.exponentialRampToValueAtTime(520,t+.06);
+ v.gain.setValueAtTime(.18,t);v.gain.exponentialRampToValueAtTime(.001,t+.09);o.connect(v);v.connect(MUS.m);o.start(t);o.stop(t+.1)}
+async function nutMarch(wr,ms){
+ const sv=wr.firstChild,q=c=>wr.querySelector(c),L=q('.nlL'),Rl=q('.nlR'),aL=q('.naL'),aR=q('.naR'),jaw=q('.njaw');
+ if(!L||!aL||!jaw)return;
+ const step=400,n=Math.max(1,Math.round(ms/step)),E='cubic-bezier(.45,0,.55,1)';
+ for(let k=0;k<n;k++){const s=k%2?1:-1,lift=s<0?L:Rl,plant=s<0?Rl:L;
+  // il peso va sul piede a terra: tutto il corpo rigido si inclina da quel lato e si alza un poco
+  sv.animate([{transform:'none'},{transform:`rotate(${-s*8}deg) translateY(-4%)`,offset:.45},{transform:`rotate(${-s*2}deg)`,offset:.8},{transform:'none'}],{duration:R?1:step,easing:E});
+  // la gamba libera, dritta come un bastoncino, si solleva ruotando dall'anca
+  lift.animate([{transform:'none'},{transform:`translateY(-28%) rotate(${s*14}deg)`,offset:.5},{transform:'none'}],{duration:R?1:step,easing:E});
+  plant.animate([{transform:'none'},{transform:`rotate(${-s*3}deg)`,offset:.5},{transform:'none'}],{duration:R?1:step,easing:E});
+  // braccia dritte: oscillano insieme a scatti, al contrario della gamba
+  aL.animate([{transform:'none'},{transform:`rotate(${s*22}deg)`,offset:.5},{transform:'none'}],{duration:R?1:step,easing:'steps(3,jump-none)'});
+  aR.animate([{transform:'none'},{transform:`rotate(${s*22}deg)`,offset:.5},{transform:'none'}],{duration:R?1:step,easing:'steps(3,jump-none)'});
+  // mascella di legno: clac
+  jaw.animate([{transform:'none'},{transform:'translateY(3px)',offset:.3},{transform:'none',offset:.55}],{duration:R?1:step});
+  await wait(R?1:step*.9);tock();await wait(R?0:step*.1)}
+}
 async function nutScene(){
  markOpened(24);
  const g=$('#nut'),bb=g.getBBox(),r0=g.getBoundingClientRect();
@@ -1512,6 +1547,7 @@ async function nutScene(){
  const [FX,FY]=proj(tx,0,tz),h=V.f*NH/dzt*V.sc,w=h*bb.width/bb.height,L=FX*V.sc-w/2,T=FY*V.sc-h*(55-bb.y)/bb.height;
  const wr=document.createElement('div');wr.className='nutw';Object.assign(wr.style,{position:'absolute',zIndex:145,left:L+'px',top:T+'px',width:w+'px',height:h+'px'});
  wr.innerHTML=`<svg viewBox="${bb.x} ${bb.y} ${bb.width} ${bb.height}" aria-label="Lo schiaccianoci si è svegliato" role="img"><g class="sleep">${g.innerHTML}</g></svg>`;
+ if(PROVA)woodNut(wr.firstChild);
  const from=`translate(${(r0.left-L).toFixed(1)}px,${(r0.top-T).toFixed(1)}px) scale(${(r0.width/w).toFixed(4)})`;
  wr.style.transform=from;$('#room').append(wr);g.style.visibility='hidden';$('#nutsh').style.visibility='hidden';
  await wait(500);
@@ -1520,11 +1556,11 @@ async function nutScene(){
  await anim(wr.firstChild,[{transform:'none'},{transform:'translateY(-6%)',offset:.4},{transform:'none'}],{duration:450,easing:'ease-out'});
  await wait(400);
  // cammina verso di te
- wr.classList.add('go');
+ const march=PROVA?nutMarch(wr,3200):null;if(!march)wr.classList.add('go');
  const N=14,kf=[];for(let i=0;i<=N;i++){const p=i/N,e=p*p*(3-2*p),sc=r0.width/w+(1-r0.width/w)*e;
-  kf.push({transform:`translate(${((r0.left-L)*(1-e)).toFixed(1)}px,${((r0.top-T)*(1-e)-(i%2&&i<N?h*.025*sc:0)).toFixed(1)}px) scale(${sc.toFixed(4)})`})}
+  kf.push({transform:`translate(${((r0.left-L)*(1-e)).toFixed(1)}px,${((r0.top-T)*(1-e)-(i%2&&i<N&&!PROVA?h*.025*sc:0)).toFixed(1)}px) scale(${sc.toFixed(4)})`})}
  await anim(wr,kf,{duration:R?1:3200,easing:'linear'});
- wr.classList.remove('go');
+ if(march)await march;wr.classList.remove('go');
  const b=wr.getBoundingClientRect();
  const placeSay=()=>{const sw=nsay.offsetWidth,sh=nsay.offsetHeight;nsay.style.left=Math.max(8,Math.min(b.left+b.width*.75-sw+26,W-sw-8))+'px';nsay.style.top=Math.max(8,b.top-sh-14)+'px'};
  const nl=async t=>{nsay.hidden=false;const p=line(nsay,t);placeSay();await p};
