@@ -191,7 +191,9 @@ const bulbs=[];
 // ---------- letto con il pinguino stregone che dorme ----------
 const bed=put('bedset',BEDP,IN);blob(BEDP.x,BEDP.z,.95,.55,IN,.5,bed.rotation.y);
 // il pinguino stregone sta in un gruppo a parte, cosi' puo' svegliarsi e tirarsi su
-const pengP=new THREE.Group();pengP.position.set(-.06,.5,.01);bed.add(pengP);const pengM=model('penguinBed');pengM.position.set(.06,-.5,-.01);pengP.add(pengM);
+const pengP=new THREE.Group();pengP.position.set(-.06,.5,.01);bed.add(pengP);const pengT=new THREE.Group();pengP.add(pengT);const pengM=model('penguinBed');pengM.position.set(.06,-.5,-.01);pengT.add(pengM);
+// si gira nel sonno attorno all'asse del corpo: 0 = verso la stanza, 1 = verso il muro
+const pengAsse=new THREE.Vector3(-Math.cos(.8),Math.sin(.8),0);let giroP=0;const giraP=u=>{giroP=u;pengT.quaternion.setFromAxisAngle(pengAsse,-1.9*u);pengT.position.y=.03*Math.sin(u*Math.PI)};
 const lids=[],open=[];pengM.traverse(o=>{if(!o.isMesh)return;const m=o.material.name;if(m==='lidLine')lids.push(o);if(m.startsWith('eyeOpen')){open.push(o);o.visible=false}});let asleep=true;
 let blanket=null;bed.traverse(o=>{if(o.isMesh&&o.name.startsWith('blanket'))blanket=o});
 {const ns=bed.getObjectByName('nightstand');if(ns)glow(0xffc46a,.9,[0,.6,0],ns,.8)}
@@ -319,7 +321,7 @@ const tip=(t,ms=3800)=>{if(tipEl)tipEl.remove();const e=tipEl=document.createEle
 const grab=document.createElement('button');grab.type='button';grab.id='azione';
 Object.assign(grab.style,{position:'fixed',zIndex:149,left:0,top:0,transform:'translate(-50%,-100%)',opacity:0,visibility:'hidden',transition:'opacity .25s',whiteSpace:'nowrap',padding:'12px 10px',border:'0',background:'none',color:'#fff',font:"700 13px/1 Nunito,sans-serif",letterSpacing:'.01em',textShadow:'0 0 3px #1b1550,0 1px 3px #1b1550,0 0 10px rgba(27,21,80,.9)',cursor:'pointer'});
 const etich=it=>{const l=it&&it.lab();if(!l){grab.style.opacity=0;grab.style.visibility='hidden';return}
- if(grab.textContent!==l)grab.textContent=l;const v=wpos(it.o,it.top).project(cam),w=grab.offsetWidth/2+6;grab.style.left=Math.max(w,Math.min(innerWidth-w,(v.x+1)/2*innerWidth))+'px';grab.style.top=Math.max(142,Math.min(innerHeight*.74,(1-v.y)/2*innerHeight))+'px';grab.style.visibility='visible';grab.style.opacity=1};
+ if(grab.textContent!==l)grab.textContent=l;const v=wpos(it.a||it.o,it.top).project(cam),w=grab.offsetWidth/2+6;grab.style.left=Math.max(w,Math.min(innerWidth-w,(v.x+1)/2*innerWidth))+'px';grab.style.top=Math.max(142,Math.min(innerHeight*.74,(1-v.y)/2*innerHeight))+'px';grab.style.visibility='visible';grab.style.opacity=1};
 document.body.append(grab);
 
 // ---------- cose con cui si puo' interagire ----------
@@ -335,6 +337,9 @@ const drink=async()=>{const p0=tea.position.clone(),r0=tea.rotation.clone(),w0=t
   tq.copy(cam.quaternion).multiply(e.setFromEuler(new THREE.Euler(f(u)*.95,0,0)));tea.quaternion.copy(a?q0.clone().slerp(tq,u):b?tq.clone().slerp(q0,u):tq)});
  await go(650,w0,null,()=>0);sfx.sip();await go(1700,null,null,u=>Math.sin(u*Math.PI));
  const g=tea.position.clone();await go(650,g,w0,()=>0);table.attach(tea);tea.position.copy(p0);tea.rotation.copy(r0);tip('Mmm... tisana allo zenzero e cannella. Che buona!',3000)};
+const pHead=new THREE.Object3D();pHead.position.set(-.31,.82,.02);pengM.add(pHead);
+// se lo tocchi mugugna e si gira dall'altra parte
+const mugugna=async()=>{[165,147,131].forEach((f,i)=>tone(f,i*.22,.5,.07,'triangle'));const a=giroP,b=a<.5?1:0;await Promise.all([say('Mmm...',pHead,.3,1700),pause(250).then(()=>tween(1200,u=>giraP(a+(b-a)*u)))])};
 const talk=async()=>{await lookTo(wpos(nut,.5),600);
  if(stage===0){await say('Psss... ehi, tu! Il pinguino stregone mi ha immobilizzato: non riesco più a muovermi!');await say('E ha imprigionato il mio fratello gemello dentro un pacco con sopra un pinguino! Dobbiamo andare a recuperarlo!');await say('Sul tavolo c\'è la sua bacchetta magica: fammi un incantesimo, così torno a muovermi e partiamo con la slitta!');stage=1;tip('Prendi la bacchetta magica dal tavolo',4200)}
  else await say('La bacchetta è sul tavolo... presto, prima che si svegli!')};
@@ -358,14 +363,13 @@ const spell=async()=>{cut=true;stage=3;await lookTo(wpos(nut,.45),500);sfx.magic
  nut.position.y=0;arms(0);infl(nut,1,0);await say('Mi muovo di nuovo! Grazie, Asia! E ora andiamo a salvare mio fratello!');await wake()};
 
 // ---------- il pinguino si sveglia e si scappa ----------
-const pHead=new THREE.Object3D();pHead.position.set(-.31,.82,.02);pengM.add(pHead);
 const wake=async()=>{etich(null);if(J){J.remove();J=null}mode='cut';sfx.alarm();{const a=wand.position.clone();tween(600,u=>wand.position.set(a.x+.035*u,a.y-.075*u,a.z))}
  // le rennette intanto sono corse fuori ad attaccarsi alla slitta
  for(const o of [deerA,deerB,deerAs,deerBs])o.visible=false;sl.visible=true;slShadow.material.opacity=.4;
  await lookTo(wpos(pHead,0),750);asleep=false;
  const b=new THREE.Sprite(new THREE.SpriteMaterial({map:bangT,transparent:true,depthWrite:false}));b.position.set(.12,.33,.1);b.scale.setScalar(.01);pHead.add(b);
  lids.forEach(o=>o.visible=false);open.forEach(o=>o.visible=true);
- tween(260,u=>b.scale.setScalar(.01+.27*u));await tween(520,(_,u)=>{const k=1-Math.pow(1-u,3);pengP.rotation.z=-.42*k;pengP.position.y=.5+.06*k+Math.sin(u*Math.PI)*.07},x=>x);
+ tween(260,u=>b.scale.setScalar(.01+.27*u));const g0=giroP;await tween(520,(_,u)=>{const k=1-Math.pow(1-u,3);if(g0)giraP(g0*(1-k));pengP.rotation.z=-.42*k;pengP.position.y=.5+.06*k+Math.sin(u*Math.PI)*.07},x=>x);
  let on=true;(async()=>{while(on)await tween(170,(_,u)=>{pengP.rotation.x=.045*Math.sin(u*Math.PI*2)})})();
  await say('Chi va là!?',pHead,.3,2300);on=false;
  await run()};
@@ -454,6 +458,7 @@ const head3=new THREE.Vector3();
 const items=[
  {id:'nut',o:nut,h:.45,top:.9,r:1.6,lab:()=>stage<2?'Parla':stage===2?'Incantesimo':null,act:()=>stage===2?spell():talk()},
  {id:'wand',o:wand,h:.13,top:.27,r:1.5,lab:()=>stage===1?'Prendi':null,act:takeWand},
+ {id:'ping',o:pengP,a:pHead,h:0,top:.36,r:1.75,lab:()=>'Tocca',act:mugugna},
  {id:'tea',o:tea,h:.1,top:.24,r:1.4,lab:()=>'Bevi',act:drink},
  {id:'deerA',o:deerA,h:.6,top:1.12,r:1.45,lab:()=>'Accarezza',act:pet(deerA,false)},
  {id:'deerB',o:deerB,h:.22,top:.55,r:1.5,lab:()=>'Accarezza',act:pet(deerB,true)}];
@@ -464,9 +469,9 @@ const under=e=>{nv.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);ra
 function tap(e){if(skip){skip();return}if(mode!=='inside'||busy)return;const it=under(e);if(!it)return;
  if(it.id==='wand'&&stage===0){tip('Una bacchetta magica... di chi sarà?',2600);return}
  if(it.id==='wand'&&held)return;if(!it.lab())return;
- if(wpos(it.o,it.h).distanceTo(cam.position)>it.r+1.1){tip('Avvicinati un po\'',1600);return}act(it)}
+ if(wpos(it.a||it.o,it.h).distanceTo(cam.position)>it.r+1.1){tip('Avvicinati un po\'',1600);return}act(it)}
 cv.addEventListener('pointermove',e=>{if(mode!=='inside'||look.id!==null||e.pointerType==='touch')return;cv.style.cursor=under(e)?'pointer':''});
-const choose=()=>{let best=null,bs=9;for(const it of items){if(!it.lab()||(it.id==='wand'&&held))continue;const p=wpos(it.o,it.h),d=p.distanceTo(cam.position);if(d>it.r)continue;p.project(cam);if(p.z>1||Math.abs(p.x)>.9||Math.abs(p.y)>1.05)continue;
+const choose=()=>{let best=null,bs=9;for(const it of items){if(!it.lab()||(it.id==='wand'&&held))continue;const p=wpos(it.a||it.o,it.h),d=p.distanceTo(cam.position);if(d>it.r)continue;p.project(cam);if(p.z>1||Math.abs(p.x)>.9||Math.abs(p.y)>1.05)continue;
   const sc=Math.hypot(p.x*.8,p.y*.6)+d*.25-(it.id==='wand'?.35:0)-(it.id==='nut'&&stage===2?1:0);if(sc<bs){bs=sc;best=it}}return best};
 
 function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;T+=dt;
@@ -498,8 +503,8 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;T+=dt;
  stepSparks(dt);setView();cam.updateMatrixWorld();placeBubble();renderer.render(scene,cam);requestAnimationFrame(frame)}
 // aggancio per le prove
 window.__p24={get mode(){return mode},get stage(){return stage},get busy(){return busy},get finito(){return finito},get musica(){return MUS&&MUS.cur&&MUS.cur.name},get t(){return tPath},set t(v){tPath=v},get pos(){return pos},get bubble(){return bub.style.display!=='none'?bubTxt.textContent:''},get tip(){return tipEl&&tipEl.isConnected?tipEl.textContent:''},get button(){return grab.style.visibility==='visible'?grab.textContent:''},
- face(id,d=1.05){const it=items.find(i=>i.id===id),p=wpos(it.o,it.h),r=Math.hypot(p.x,p.z)||1,q=id==='tea'||id==='wand'?V2(p.x-.35,p.z-.75):V2(p.x-p.x/r*d,p.z-p.z/r*d);pos.x=q.x;pos.z=q.z;setView();cam.updateMatrixWorld();const e=p.clone().sub(cam.position);yaw=yawTo(e);tYaw=lookYaw=0;tPitch=lookPitch=Math.atan2(e.y,Math.hypot(e.x,e.z))-pitch},
- xy(id){const it=items.find(i=>i.id===id),v=wpos(it.o,it.h).project(cam);return [(v.x+1)/2*innerWidth,(1-v.y)/2*innerHeight,v.z]},info(){return renderer.info.render},vista(d,p=0,g=0){mode='cut';pos.copy(Dw).addScaledVector(n,d);eye=1.15;yaw=yawTo(n.clone().negate())+g;tYaw=lookYaw=0;tPitch=lookPitch=p},fuga(){cut=true;stage=3;busy=true;return wake()},luna(){cut=true;stage=3;busy=true;if(J){J.remove();J=null}IN.visible=false;sl.visible=true;sl.attach(nut);nut.position.copy(nutSeat);nut.rotation.set(0,0,0);setOut(1);presto=true;return fly()}};
+ get giro(){return giroP},face(id,d=1.05){const it=items.find(i=>i.id===id),p=wpos(it.a||it.o,it.h),r=Math.hypot(p.x,p.z)||1,q=id==='tea'||id==='wand'?V2(p.x-.35,p.z-.75):V2(p.x-p.x/r*d,p.z-p.z/r*d);pos.x=q.x;pos.z=q.z;setView();cam.updateMatrixWorld();const e=p.clone().sub(cam.position);yaw=yawTo(e);tYaw=lookYaw=0;tPitch=lookPitch=Math.atan2(e.y,Math.hypot(e.x,e.z))-pitch},
+ xy(id){const it=items.find(i=>i.id===id),v=wpos(it.a||it.o,it.h).project(cam);return [(v.x+1)/2*innerWidth,(1-v.y)/2*innerHeight,v.z]},info(){return renderer.info.render},vista(d,p=0,g=0){mode='cut';pos.copy(Dw).addScaledVector(n,d);eye=1.15;yaw=yawTo(n.clone().negate())+g;tYaw=lookYaw=0;tPitch=lookPitch=p},fuga(){cut=true;stage=3;busy=true;return wake()},luna(){cut=true;stage=3;busy=true;if(J){J.remove();J=null}IN.visible=false;sl.visible=true;sl.attach(nut);nut.position.copy(nutSeat);nut.rotation.set(0,0,0);setOut(1);presto=true;return fly()}};
 // prima si prepara tutto (anche l'interno), poi si apre la visuale: niente scatti entrando
 IN.visible=true;sl.visible=true;try{await renderer.compileAsync(scene,cam)}catch(e){}renderer.render(scene,cam);IN.visible=false;sl.visible=false;
 last=performance.now();requestAnimationFrame(frame);setTimeout(()=>Promise.resolve(K.pronto&&K.pronto()).then(cerca),120);
