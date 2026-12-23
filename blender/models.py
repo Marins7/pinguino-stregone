@@ -67,7 +67,7 @@ def build_bed():
     al=.80;up=A((-math.cos(al),0,math.sin(al)));fw=A((math.sin(al),0,math.cos(al)));sd=np.cross(up,fw)*1.
     fr=fw*math.cos(.95)+A((0,-1,0))*math.sin(.95);fr/=np.linalg.norm(fr);yy=-fr;xx=np.cross(yy,up)
     PT=(np.stack([xx,yy,up],1),A((-.06,-.01,.50)))
-    full,trunk,wings=penguin(R,PT)
+    full,trunk,wings=penguin(root('penguinBed'),PT)
     inv=lambda p:(p-PT[1])@PT[0]
     # cuscini morbidi (stesso metodo: una superficie sola)
     def pillow(c,Rm,a,b,t):
@@ -496,6 +496,7 @@ def build_misc():
     obj('mtSnow',sb,SNOW,Mo,solid=.02,sub=1)
 build_misc()
 
+build_story()
 # ---------- unisce gli oggetti di ogni modello per materiale (meno disegni = più fluido) ----------
 KEEP=('blanket','flame','ball','dPlanks')
 bpy.context.view_layer.update()

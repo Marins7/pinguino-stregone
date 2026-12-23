@@ -64,7 +64,7 @@ def sculpt(name,f,lo,hi,h,target,m,parent,color=None,ao=.55,T=None):
             for t in fa:
                 try:bm.faces.new([vs[k] for k in t])
                 except ValueError:pass
-            bm.verts.index_update();lim=[.008,.0055,.004][it]
+            bm.verts.index_update();lim=[.008,.0055,.004][it]*min(1,h/.0052)
             E=[e for e in bm.edges if e.calc_length()>lim and np.abs(c[e.verts[0].index]-c[e.verts[1].index]).max()>.13]
             bmesh.ops.subdivide_edges(bm,edges=E,cuts=1);bmesh.ops.triangulate(bm,faces=[q for q in bm.faces if len(q.verts)>3])
             bm.verts.index_update();v=A([tuple(x.co) for x in bm.verts]);fa=A([[x.index for x in q.verts] for q in bm.faces]);bm.free()
@@ -253,6 +253,11 @@ def penguin(R,T):
         stroke('pLid',fc,arc(s*.054,.484,.024,.015),.0046,mat_line,R,T,sink=.2)
         for k,(dx,dz) in enumerate([(-.012,-.0125),(.0,-.0152),(.012,-.0125)]):
             x=s*.054+dx;stroke('pLash',fc,[(x,.484+dz),(x+dx*.5,.484+dz-.0095)],.0024,mat_line,R,T,sink=.1,res=4)
+    # occhi aperti (nascosti finche' dorme): materiali a parte cosi' il sito li accende
+    EO=mat('eyeOpen','#141018',.12);HO=mat('eyeOpenHi','#ffffff',.3,0,'#ffffff',.6)
+    for s in (-1,1):
+        _,c,n,Rm=bead('pOpen',fc,s*.054,.487,.0195,(.95,.6,1.25),EO,R,T,sink=.3)
+        for e,rr in (((-.006,-.0115,.0115),.0054),((.0055,-.0115,-.0075),.0029)):obj('pOpenHi',sphere(rr,u=10,v=8),HO,R,loc=tuple(T[0]@(c+A(Rm)@A(e))+T[1]))
     # sciarpa che segue il corpo no: c'e' la barba. Cappello da mago in un pezzo solo
     HT=rot(-.1,.06,0);HC=A((0,.006,.552))
     loc=lambda p:(p-HC)@HT
@@ -296,8 +301,8 @@ def nut_sculpt(R):
         return [
          ('#23407f',rcyl(q,(.045,0,.04),.036,.042,.18,.012)),
          ('#17171f',smin(ell(q,(.047,-.024,.03),(.04,.066,.032)),rcyl(q,(.045,0,.01),.04,.041,.075,.014),.02)),
-         ('#c5202f',smin(smin(ell(p,(0,0,.33),(.104,.088,.125)),rcyl(p,(0,0,.205),.097,.088,.12,.02),.05),path(q,[(.095,0,.4),(.135,-.005,.335),(.14,-.022,.26)],[.036,.031,.028]),.02)),
-         ('#fdfdfb',ell(q,(.14,-.03,.225),(.027,.029,.03))),
+         ('#c5202f',smin(smin(ell(p,(0,0,.33),(.094,.086,.125)),rcyl(p,(0,0,.205),.091,.085,.12,.02),.05),path(q,[(.09,0,.402),(.147,-.004,.335),(.169,-.02,.262)],[.035,.029,.027]),.012)),
+         ('#fdfdfb',ell(q,(.172,-.027,.226),(.027,.029,.03))),
          ('#f3cba6',ell(p,(0,0,.485),(.078,.074,.074))),
          ('#17171f',smin(rcyl(p,(0,.002,.53),.077,.088,.165,.016),ell(p,(0,-.05,.538),(.066,.05,.012)),.012)),
          ('#d8283a',ell(p,(0,-.02,.735),(.021,.021,.05))),
@@ -312,11 +317,93 @@ def nut_sculpt(R):
         P=parts(p);D=np.stack([e for _,e in P],1);i=D.argmin(1);C=np.stack([lin(c) for c,_ in P]);w=np.exp(-(D-D.min(1,keepdims=True))/.0011);w/=w.sum(1,keepdims=True);c=w@C
         q=mirror(p);dd=np.hypot(q[:,0]-.047,p[:,2]-.478);c=mix(c,step(.018,.005,dd)*(i==4)*.6*(p[:,1]<0),'#ef8d86')
         g=np.cos(p[:,0]*190)*(i==7)*step(.455,.44,p[:,2]);return mix(c,step(.1,1,-g)*.4,'#b9bccb')
-    sculpt('nutSculpt',f,(-.2,-.13,-.01),(.2,.13,.81),.0052,11000,PAINT,R,color,ao=.4)
+    sculpt('nutSculpt',f,(-.215,-.13,-.01),(.215,.13,.81),.0052,11000,PAINT,R,color,ao=.4)
     hd=lambda p:ell(p,(0,0,.485),(.078,.074,.074))
     for z in (.275,.32,.365):obj('nBtn',sphere(.0105),GOLD,R,loc=tuple(cast(f,(0,-.6,z),(0,1,0))))
     for s in (-1,1):
         s0=cast(hd,(s*.028,-.6,.508),(0,1,0));obj('nEye',sphere(.0095,scale=(1,.6,1.25)),EYEB,R,loc=tuple(s0));obj('nEyeHi',sphere(.0028,u=8,v=6),HI,R,loc=tuple(s0+A((-.003,-.0065,.004))))
         stroke('nBrow',hd,[(s*.016,.524),(s*.028,.529),(s*.04,.524)],.003,LINE,R)
-        obj('nEpau',sphere(.036,scale=(1,1,.42)),GOLD,R,loc=(s*.106,0,.417),rot=(0,s*.3,0))
-        obj('nCuff',torus(.0285,.0065,24,10),GOLD,R,loc=(s*.14,-.024,.25),rot=(.12,0,0))
+        obj('nEpau',sphere(.036,scale=(1,1,.42)),GOLD,R,loc=(s*.1,0,.417),rot=(0,s*.3,0))
+        obj('nCuff',torus(.0285,.0065,24,10),GOLD,R,loc=(s*.1705,-.0215,.25),rot=(.2,-s*.25,0))
+
+# ================== OGGETTI DELLA STORIA ==================
+def build_story():
+    GOLD=bpy.data.materials['gold'];BRASS=bpy.data.materials['brass'];BELL=bpy.data.materials['bell']
+    # --- bacchetta magica (punta verso +Z)
+    R=root('wand')
+    st=lambda p:path(p,[(0,0,.0),(.004,.002,.06),(-.003,0,.14),(.001,0,.246)],[.0105,.0095,.0075,.005])
+    def wf(p):
+        a=np.arctan2(p[...,1],p[...,0]);d=st(p)-.0011*np.cos(a-p[...,2]*110)*step(.075,.06,p[...,2])
+        d=smin(d,ell(p,(0,0,-.003),(.0135,.0135,.0125)),.005);return smin(d,ell(p,(0,0,.079),(.0128,.0128,.0065)),.004)
+    def wc(p,n):
+        c=np.tile(lin('#6b3f22'),(len(p),1));c=mix(c,step(.2,.9,np.sin(p[:,2]*240+np.arctan2(p[:,1],p[:,0])))*.35,'#8f5a32')
+        g=np.maximum(step(.0125,.0085,np.abs(p[:,2]-.079)),step(.006,.002,p[:,2]));return mix(c,g,'#ffcb52')
+    sculpt('wandSculpt',wf,(-.025,-.025,-.025),(.025,.025,.24),.0016,3200,PAINT,R,wc,ao=.3)
+    # stella piena e arrotondata
+    def starf(p):
+        x,z=p[...,0],p[...,2]-.262;r=np.hypot(x,z);a=(np.arctan2(x,z)+PI/5)%(2*PI/5)-PI/5;a=np.abs(a)
+        px,pz=r*np.sin(a),r*np.cos(a);nx,nz=math.cos(.32),math.sin(.32);e=(px*nx+(pz-.044)*nz)
+        return smax(smax(e,-e-1,.001),np.abs(p[...,1])-.012*np.clip(1-r/.052,.12,1)-.001,.006)
+    sculpt('starSculpt',starf,(-.05,-.02,.21),(.05,.02,.315),.0016,2400,mat('wandStar','#ffd45e',.35,0,'#ffb52e',.9),R)
+    empty('tip',R,(0,0,.262))
+    # --- tazza a forma di omino di pan di zenzero
+    R=root('gingerMug')
+    cup=lambda p:smax(ell(p,(0,0,.137),(.0585,.0555,.053)),p[...,2]-.171,.006)
+    def g0(p):
+        q=mirror(p);d=smin(ell(p,(0,0,.066),(.041,.031,.037)),path(q,[(.031,-.002,.0205),(.023,0,.05)],[.0205,.0215]),.012)
+        d=smin(d,path(q,[(.03,0,.079),(.055,-.004,.084),(.077,-.008,.097)],[.0175,.016,.0165]),.012);d=smin(d,cup(p),.012)
+        return smin(d,path(p,[(0,.045,.158),(0,.077,.152),(0,.084,.13),(0,.072,.112),(0,.044,.108)],[.0085]*5),.006)
+    def gm(p):
+        d=smax(g0(p),-smax(ell(p,(0,0,.139),(.0515,.0485,.045)),-(p[...,2]-.105),.006),.004);d=smax(d,-rcyl(p,(0,0,.15),.0395,.0385,.05,.004),.003);return smax(d,-(p[...,2]-.001),.004)
+    def gc(p,n):
+        q=mirror(p);x,y,z=q[:,0],p[:,1],p[:,2];a=np.arctan2(p[:,0],-p[:,1]);r=np.hypot(p[:,0],y)
+        c=np.tile(lin('#bd7336'),(len(p),1));c=mix(c,step(.5,1,np.sin(p[:,0]*900)*np.sin(z*830)*np.sin(y*870))*.25,'#8d4f20')
+        c=mix(c,step(-.0006,.0006,z-(.160+.0055*np.sin(a*6)))*(r>.036),'#fff8ec')      # glassa sul bordo
+        c=mix(c,step(.0095,.002,np.hypot(x-.029,z-.125))*(y<0)*(z>.1)*.75,'#ff8f86');return c
+    sculpt('gingerSculpt',gm,(-.1,-.06,-.004),(.1,.1,.182),.0026,9500,PAINT,R,gc,ao=.45)
+    hd=lambda p:cup(p);WI=mat('icing','#fff8ec',.6)
+    for s in (-1,1):
+        s0=cast(hd,(s*.0165,-.2,.139),(0,1,0));obj('gEye',sphere(.0048,scale=(1,.6,1.2)),EYEB,R,loc=tuple(s0));obj('gEyeHi',sphere(.0014,u=8,v=6),HI,R,loc=tuple(s0+A((-.0014,-.0031,.002))))
+    pts=[(.0155*math.sin(t),.1285-.0085*math.cos(t)+.0045) for t in np.linspace(-1.15,1.15,9)]
+    Q=[tuple(cast(hd,(x,-.2,z),(0,1,0))) for x,z in pts];tube('gSmile',Q,.0015,LINE,R,res=3)
+    wav=lambda x0,z0,x1,z1,a,m:[(x0+(x1-x0)*i/8+(-(z1-z0))*a*(1 if i%2 else -1),z0+(z1-z0)*i/8+(x1-x0)*a*(1 if i%2 else -1)) for i in range(9)]
+    for s in (-1,1):
+        stroke('gIce',g0,wav(s*.060,.0985,s*.067,.0755,.09,1),.0021,WI,R,res=3);stroke('gIce',g0,wav(s*.0135,.024,s*.049,.024,.07,1),.0021,WI,R,res=3)
+    for zz,h in ((.081,'gumRed'),(.0655,'gumGreen'),(.050,'gumRed')):
+        obj('gBtn',sphere(.0052,scale=(1,.7,1)),mat(h,'#d6283a' if h=='gumRed' else '#2a9259',.25),R,loc=tuple(cast(g0,(0,-.2,zz),(0,1,0))))
+    obj('gTea',cyl(.0425,.0425,.002,32,loc=(0,0,.156)),mat('tea','#b5521a',.12),R)
+    # --- slitta (davanti = -Y)
+    R=root('sleigh')
+    top=lambda y:.60+.44*step(.12,.66,y)+.24*step(-.32,-.74,y)
+    bot=lambda y:.27+.22*np.clip(np.abs(y+.02)/.8,0,1)**3
+    def slab(p,o,fl):
+        x,y,z=np.abs(p[...,0]),p[...,1],p[...,2];w=.40+.06*step(.3,1.,z)-.05*step(-.35,-.8,y)
+        return smax(smax(x-w+o,np.abs(y-.0)-.74+o,.12),smax((bot(y)+o*fl-z)*.8,(z-top(y)-(0 if o==0 else 9))*.75,.05),.05)
+    body=lambda p:smax(slab(p,0,1),-slab(p,.05,1.6),.018)
+    def sc(p,n):
+        x,y,z=np.abs(p[:,0]),p[:,1],p[:,2];out=slab(p,0,1)>-.02;c=np.tile(lin('#c3172b'),(len(p),1));c=mix(c,step(.55,.3,z)*.4,'#8c0f1f')
+        ins=slab(p,.05,1.6)<.012;c=mix(c,1.*ins,'#7a1420')
+        e=top(y)-z;c=mix(c,step(.052,.046,e),'#f7c04a')
+        return c
+    sculpt('sleighSculpt',body,(-.5,-.8,.2),(.5,.8,1.12),.016,9000,PAINT,R,sc,ao=.4)
+    for s in (-1,1):
+        tube('slRun',[(s*.33,.86,.075),(s*.33,.7,.04),(s*.33,.2,.03),(s*.33,-.45,.03),(s*.33,-.78,.07),(s*.33,-.98,.2),(s*.33,-1.0,.36),(s*.33,-.88,.42),(s*.33,-.81,.34),(s*.33,-.87,.29)],.022,BRASS,R,res=8)
+        for y in (.45,-.35):tube('slStrut',[(s*.33,y-.1,.035),(s*.32,y-.04,.16),(s*.29,y,.33)],.016,BRASS,R,res=5);tube('slStrut',[(s*.33,y+.1,.035),(s*.32,y+.04,.16),(s*.29,y,.33)],.016,BRASS,R,res=5)
+    # cordoncino e stelle dorate che seguono la fiancata
+    for s_ in (-1,1):
+        hit=lambda y,z:cast(body,(s_*1.,y,z),(-s_,0,0))
+        tube('slTrim',[tuple(hit(y,float(top(np.float64(y)))-.105)) for y in np.linspace(-.6,.6,25)],.0085,GOLD,R,res=2)
+        tube('slTrim',[tuple(hit(y,float(bot(np.float64(y)))+.085)) for y in np.linspace(-.55,.55,21)],.0085,GOLD,R,res=2)
+        for cy,cz,rr in ((.42,.66,.07),(.12,.47,.05),(-.2,.45,.05),(-.5,.56,.06)):
+            bm=B();vs=[bm.verts.new((0,(rr if i%2==0 else rr*.47)*math.sin(i*PI/5),(rr if i%2==0 else rr*.47)*math.cos(i*PI/5))) for i in range(10)];bm.faces.new(vs if s_>0 else vs[::-1]);bmesh.ops.triangulate(bm,faces=bm.faces[:]);bmesh.ops.subdivide_edges(bm,edges=bm.edges[:],cuts=2,use_grid_fill=True)
+            for v in bm.verts:w=hit(cy+v.co.y,cz+v.co.z);v.co=Vector(w+grad(body,w[None])[0]*.005)
+            obj('slStar',bm,STARM,R)
+    # panche imbottite
+    def cush(c,r):
+        def f(p):
+            q=np.abs(p-A(c));e=smax(smax(q[...,0]-r[0],q[...,1]-r[1],.05),q[...,2]-r[2],.05);return e+.006*np.cos((p[...,0]-c[0])*38)*np.cos((p[...,1]-c[1])*38)
+        return f
+    gr=lambda p,n:np.tile(lin('#1f6b45'),(len(p),1))
+    sculpt('cush1',cush((0,.36,.52),(.35,.2,.07)),(-.4,.1,.4),(.4,.62,.64),.016,2200,PAINT,R,gr);bpy.data.objects['cush1'].name='cushSculpt1'
+    sculpt('cushSculpt2',cush((0,-.25,.47),(.34,.13,.06)),(-.4,-.45,.36),(.4,-.06,.58),.016,1800,PAINT,R,gr)
+    for s in (-1,1):obj('slBell',sphere(.035),BELL,R,loc=(s*.3,-.77,.72))

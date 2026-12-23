@@ -749,17 +749,14 @@ function creak(){const c=MUS.ctx;if(!c||c.state!=='running'||!MUS.on)return;cons
  o.connect(f);f.connect(v);v.connect(MUS.m);o.start(t);o.stop(t+1.25)}
 // il 24 (prova) in vero 3D; se il telefono non ce la fa resta la versione disegnata
 async function search24(){
- const ld=document.createElement('div');ld.id='w24load';ld.innerHTML='<span>Cerca il pinguino</span>';document.body.append(ld);
- const openNote=()=>{if($('#noteo'))return;const o=document.createElement('div');o.id='noteo';o.innerHTML=`<div class="paper" role="dialog" aria-modal="true" aria-label="Il fogliettino">${NOTE24}<small>tocca per chiudere</small></div>`;
-  document.body.append(o);o.firstChild.animate([{transform:'rotate(-14deg) scale(.4)',opacity:0},{transform:'rotate(-2deg)',opacity:1}],{duration:R?1:500,easing:'cubic-bezier(.2,1.3,.4,1)'});setTimeout(()=>o.onclick=()=>o.remove(),450)};
+ const ld=document.createElement('div');ld.id='w24load';ld.innerHTML='<svg viewBox="-12 -12 24 24" width="46" height="46" aria-label="Carico"><g stroke="#dfe9ff" stroke-width="1.4" stroke-linecap="round" fill="none">'+[0,60,120,180,240,300].map(a=>`<path transform="rotate(${a})" d="M0 0V-10M0-6l-2.6-2.4M0-6l2.6-2.4"/>`).join('')+'</g><animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="5s" repeatCount="indefinite"/></svg>';document.body.append(ld);
  const pengSVG=()=>new Promise((ok,ko)=>{let m=peng('#1f7a4d',1);const seen=new Set(),defs=[];
   const grab=t=>{for(const [,id] of [...t.matchAll(/url\(#([\w-]+)\)|href="#([\w-]+)"/g)].map(x=>[0,x[1]||x[2]])){if(seen.has(id))continue;seen.add(id);const el=document.getElementById(id);if(el){defs.push(el.outerHTML);grab(el.outerHTML)}}};grab(m);
   const svg=`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="-8 -22 136 142" width="480" height="502"><defs>${defs.join('')}</defs>${m}</svg>`;
   const img=new Image();img.onload=()=>ok(img);img.onerror=ko;img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)});
  try{const c=document.createElement('canvas');if(!(c.getContext('webgl2')||c.getContext('webgl')))throw 0;
-  const M=await import('./p24.js');$('#flock').style.display='none';hero.style.display='none';
-  setTimeout(()=>ld.remove(),1500);
-  await M.start({makeJoy,creak,openNote,pengSVG,R})}
+  const M=await import('./p24.js?v=8');$('#flock').style.display='none';hero.style.display='none';
+  await M.start({makeJoy,creak,pengSVG,R,MUS,pronto:()=>ld.animate([{opacity:1},{opacity:0}],{duration:R?1:700,fill:'forwards'}).finished.then(()=>ld.remove())})}
  catch(e){console.warn(e);ld.remove();search24old()}
 }
 async function search24old(){
