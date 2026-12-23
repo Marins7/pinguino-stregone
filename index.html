@@ -195,11 +195,12 @@ h2{font:700 clamp(36px,8vw,52px)/1.05 'Mountains of Christmas',Georgia,serif;mar
 /* 24 (prova): cerca il pinguino */
 #steps{position:absolute;inset:0;width:100%;height:100%;z-index:66;pointer-events:none;overflow:visible}
 #seek{position:fixed;left:50%;top:max(14px,3%);transform:translateX(-50%);z-index:150;font:700 clamp(30px,8vw,48px)/1.1 'Mountains of Christmas',Georgia,serif;color:#fff;text-shadow:0 0 18px rgba(170,150,255,.9),0 2px 8px rgba(0,0,0,.5);white-space:nowrap;pointer-events:none}
-#joy{position:fixed;right:max(16px,4vw);bottom:max(16px,3vh);width:116px;height:116px;border-radius:50%;z-index:150;touch-action:none;background:radial-gradient(circle,rgba(255,255,255,.18),rgba(255,255,255,.06));border:2px solid rgba(255,255,255,.45);box-shadow:0 8px 24px rgba(0,0,0,.35);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);cursor:grab}
-#joy i{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#d9e6ff 55%,#9fb4e6);box-shadow:0 4px 12px rgba(0,0,0,.35);pointer-events:none}
-#joy b{position:absolute;inset:6px;pointer-events:none;color:rgba(255,255,255,.7);font:800 12px/1 Nunito,sans-serif}
-#joy b span{position:absolute}
-#joyhint{position:fixed;right:calc(max(16px,4vw) + 124px);bottom:calc(max(16px,3vh) + 30px);z-index:150;width:130px;text-align:right;font-weight:800;font-size:14px;color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.6);pointer-events:none}
+#joy{position:fixed;right:max(16px,4vw);bottom:max(16px,3vh);width:120px;height:120px;z-index:420;touch-action:none;cursor:grab;filter:drop-shadow(0 8px 18px rgba(0,0,0,.45));transition:transform .15s}
+#joy.on{transform:scale(1.05);cursor:grabbing}
+#joy .jb{display:block;width:100%;height:100%;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);border-radius:50%}
+#joy i{position:absolute;left:50%;top:50%;width:60px;height:60px;margin:-30px 0 0 -30px;pointer-events:none}
+#joy i svg{display:block;width:100%;height:100%}
+#joyhint{position:fixed;z-index:420;right:calc(max(16px,4vw) + 128px);bottom:calc(max(16px,3vh) + 30px);width:130px;text-align:right;font-weight:800;font-size:14px;color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.6);pointer-events:none}
 #note{position:absolute;cursor:pointer;filter:drop-shadow(0 3px 4px rgba(0,0,0,.35))}
 #noteo{position:fixed;inset:0;z-index:400;display:grid;place-items:center;background:rgba(10,8,30,.55);padding:20px}
 #noteo .paper{position:relative;width:min(86vw,380px);padding:34px 28px 30px;background:#fffaf0;border-radius:6px;box-shadow:0 20px 50px rgba(0,0,0,.5);transform:rotate(-2deg);color:#3a2a1a;font:700 clamp(22px,6vw,28px)/1.35 'Mountains of Christmas',Georgia,serif;text-align:center;background-image:repeating-linear-gradient(transparent 0 37px,#cfe0f0 37px 38px)}
@@ -700,57 +701,80 @@ function footprints(){
   out+=`<g transform="translate(${(x+ox).toFixed(1)} ${(y+oy).toFixed(1)}) scale(${sc.toFixed(3)},${(sc*.55).toFixed(3)}) rotate(${a.toFixed(1)})" opacity="${(.75-t*.35).toFixed(2)}"><path d="M0 4L-5 -6M0 4L0 -8M0 4L5 -6" stroke="#6f8db3" stroke-width="2.6" stroke-linecap="round" fill="none"/><ellipse cx="0" cy="4" rx="2.4" ry="2" fill="#6f8db3"/></g>`}
  sv.innerHTML=out;scene.append(sv);
 }
-async function search24(){
- $('#flock').style.display='none';hero.style.display='none';
- footprints();
- const lab=document.createElement('div');lab.id='seek';lab.textContent='Cerca il pinguino';document.body.append(lab);
- lab.animate([{opacity:0,transform:'translate(-50%,-12px)'},{opacity:1,transform:'translate(-50%,0)'}],{duration:R?1:900,easing:'ease-out'});
- const joy=document.createElement('div');joy.id='joy';joy.setAttribute('role','application');joy.setAttribute('aria-label','Levetta per camminare: trascina in su per andare avanti, a destra e a sinistra per girare. Puoi usare anche le frecce della tastiera.');
- joy.innerHTML='<b><span style="left:50%;top:2px;transform:translateX(-50%)">▲</span><span style="left:50%;bottom:2px;transform:translateX(-50%)">▼</span><span style="left:2px;top:50%;transform:translateY(-50%)">◀</span><span style="right:2px;top:50%;transform:translateY(-50%)">▶</span></b><i></i>';
+// levetta virtuale (tocco, mouse e frecce della tastiera)
+function makeJoy(){
+ const joy=document.createElement('div');joy.id='joy';joy.setAttribute('role','application');
+ joy.setAttribute('aria-label','Levetta per camminare: trascina in su per andare avanti, in giù per tornare indietro, a destra e a sinistra per girarti. Puoi usare anche le frecce della tastiera.');
+ joy.innerHTML='<svg class="jb" viewBox="0 0 120 120" aria-hidden="true"><defs><radialGradient id="jbg" cx=".5" cy=".42" r=".6"><stop offset="0" stop-color="#3b2f8f" stop-opacity=".55"/><stop offset="1" stop-color="#140f3a" stop-opacity=".75"/></radialGradient></defs><circle cx="60" cy="60" r="57" fill="url(#jbg)" stroke="#ffd978" stroke-opacity=".9" stroke-width="2.5"/><circle cx="60" cy="60" r="44" fill="none" stroke="#fff" stroke-opacity=".18" stroke-width="1.5" stroke-dasharray="3 5"/><g fill="#ffd978"><path d="M60 9l7 9H53z"/><path d="M60 111l7-9H53z" opacity=".75"/><path d="M9 60l9-7v14z" opacity=".75"/><path d="M111 60l-9-7v14z" opacity=".75"/></g><g fill="#fff"><circle cx="22" cy="30" r="1.4"/><circle cx="96" cy="26" r="1.1"/><circle cx="98" cy="94" r="1.3"/><circle cx="24" cy="92" r="1"/></g></svg><i><svg viewBox="0 0 60 60" aria-hidden="true"><defs><radialGradient id="jkg" cx=".38" cy=".32" r=".75"><stop offset="0" stop-color="#fff"/><stop offset=".45" stop-color="#cfd8ff"/><stop offset="1" stop-color="#6f5ce6"/></radialGradient></defs><circle cx="30" cy="31" r="27" fill="#1b1450" opacity=".35"/><circle cx="30" cy="29" r="26" fill="url(#jkg)" stroke="#fff" stroke-width="2"/><path d="M30 17l2.6 5.8 6.3.6-4.8 4.2 1.4 6.2L30 30.6l-5.5 3.2 1.4-6.2-4.8-4.2 6.3-.6z" fill="#ffd978" stroke="#b8862b" stroke-width=".8"/><ellipse cx="22" cy="18" rx="6" ry="3.5" fill="#fff" opacity=".6"/></svg></i>';
  document.body.append(joy);const knob=joy.querySelector('i');
  const hint=document.createElement('div');hint.id='joyhint';hint.textContent='Usa la levetta per camminare';document.body.append(hint);
  let vx=0,vy=0,pid=null;const keys={};
- const setK=(x,y)=>{knob.style.transform=`translate(${x*36}px,${y*36}px)`};
- const mv=e=>{const r=joy.getBoundingClientRect();let x=(e.clientX-r.left-r.width/2)/(r.width/2-14),y=(e.clientY-r.top-r.height/2)/(r.height/2-14);const m=Math.hypot(x,y);if(m>1){x/=m;y/=m}vx=x;vy=y;setK(x,y)};
- joy.addEventListener('pointerdown',e=>{pid=e.pointerId;joy.setPointerCapture(pid);mv(e);hint.remove()});
+ const setK=(x,y)=>{knob.style.transform=`translate(${(x*34).toFixed(1)}px,${(y*34).toFixed(1)}px)`};
+ const mv=e=>{const r=joy.getBoundingClientRect();let x=(e.clientX-r.left-r.width/2)/(r.width/2-12),y=(e.clientY-r.top-r.height/2)/(r.height/2-12);const m=Math.hypot(x,y);if(m>1){x/=m;y/=m}vx=x;vy=y;setK(x,y)};
+ joy.addEventListener('pointerdown',e=>{pid=e.pointerId;joy.setPointerCapture(pid);joy.classList.add('on');mv(e);hint.remove()});
  joy.addEventListener('pointermove',e=>{if(e.pointerId===pid)mv(e)});
- const up=e=>{if(e.pointerId!==pid)return;pid=null;vx=vy=0;knob.animate([{transform:knob.style.transform},{transform:'none'}],{duration:150});setK(0,0)};
+ const up=e=>{if(e.pointerId!==pid)return;pid=null;vx=vy=0;joy.classList.remove('on');knob.animate([{transform:knob.style.transform},{transform:'none'}],{duration:180,easing:'cubic-bezier(.2,1.6,.4,1)'});setK(0,0)};
  joy.addEventListener('pointerup',up);joy.addEventListener('pointercancel',up);
  const kd=e=>{if(/^Arrow/.test(e.key)){keys[e.key]=e.type==='keydown';e.preventDefault();hint.remove()}};addEventListener('keydown',kd);addEventListener('keyup',kd);
- // "telecamera": si va avanti ingrandendo la scena, si gira spostandola di lato
- const W=innerWidth,H=scene.offsetHeight,FY=H*.62;let s=1,cx=W/2,t0=performance.now(),ph=0;
- scene.style.transformOrigin='0 0';
- await new Promise(done=>{
-  const loop=now=>{const dt=Math.min(.05,(now-t0)/1000);t0=now;
-   let x=vx,y=vy;if(keys.ArrowLeft)x=-1;if(keys.ArrowRight)x=1;if(keys.ArrowUp)y=-1;if(keys.ArrowDown)y=1;
-   s=Math.min(7,Math.max(1,s*Math.exp(-y*.55*dt)));cx+=x*W*.45*dt/s;cx=Math.min(W-W/2/s,Math.max(W/2/s,cx));
-   const moving=Math.hypot(x,y)>.15;if(moving)ph+=dt*9;const bob=moving?Math.sin(ph)*3:0;
-   scene.style.transform=`translate(${(W/2-cx*s).toFixed(1)}px,${(FY-FY*s+bob).toFixed(1)}px) scale(${s.toFixed(4)})`;
-   const d=door.getBoundingClientRect(),c=d.left+d.width/2;
-   if(d.height>H*.13&&c>W*.28&&c<W*.72&&y<0){done();return}
-   requestAnimationFrame(loop)};requestAnimationFrame(loop)});
- removeEventListener('keydown',kd);removeEventListener('keyup',kd);
- joy.remove();hint.remove();lab.remove();
- // entra dalla porta
- const S=scene.getBoundingClientRect(),d2=door.getBoundingClientRect(),cur=scene.style.transform;
- const ox=(d2.left+d2.width/2-S.left)/s,oy=(d2.top+d2.height*.6-S.top)/s;
- scene.style.transform='';scene.style.transformOrigin=`${ox}px ${oy}px`;
- const base=cur.replace(/scale\([^)]*\)/,'');const tx=d2.left+d2.width/2-ox*s-(W/2-cx*s),ty=0;
- fade.hidden=false;
- await Promise.all([anim(scene,[{transform:cur,transformOrigin:'0 0'},{transform:`translate(${W/2-ox}px,${H*.55-oy}px) scale(${s*3.5})`,transformOrigin:'0 0'}],{duration:R?1:1300,easing:'ease-in'}),anim(fade,[{opacity:0},{opacity:1}],{duration:R?1:1300,easing:'ease-in'})]);
+ return {get(){let x=vx,y=vy;if(keys.ArrowLeft)x=-1;if(keys.ArrowRight)x=1;if(keys.ArrowUp)y=-1;if(keys.ArrowDown)y=1;return [x,y]},
+  remove(){removeEventListener('keydown',kd);removeEventListener('keyup',kd);joy.remove();hint.remove()}};
+}
+async function search24(){
+ $('#flock').style.display='none';hero.style.display='none';
+ footprints();
+ // porta di legno chiusa sull'igloo
+ const NS='http://www.w3.org/2000/svg',dg=document.createElementNS(NS,'g');
+ dg.innerHTML='<path d="M19 132V109A18 18 0 0 1 55 109V132Z" fill="#7a4a26" stroke="#4a2a12" stroke-width="1.2"/><path d="M28 94V132M37 91V132M46 94V132" stroke="#5a3418" stroke-width="1"/><path d="M21 104H53M20 122H54" stroke="#4a2a12" stroke-width="2.2"/><circle cx="49" cy="116" r="1.8" fill="#e9c46a"/>';
+ dg.style.transformBox='fill-box';dg.style.transformOrigin='0% 50%';door.after(dg);
+ const lab=document.createElement('div');lab.id='seek';lab.textContent='Cerca il pinguino';document.body.append(lab);
+ lab.animate([{opacity:0,transform:'translate(-50%,-12px)'},{opacity:1,transform:'translate(-50%,0)'}],{duration:R?1:900,easing:'ease-out'});
+ const J=makeJoy();
+ // cammino regolare lungo le impronte fino alla porta: ci si avvicina a velocità costante
+ const W=innerWidth,H=scene.offsetHeight,FY=H*.62,S0=scene.getBoundingClientRect(),d0=door.getBoundingClientRect();
+ const Dx=d0.left+d0.width/2-S0.left,Dy=d0.top+d0.height*.55-S0.top,s1=H*.42/d0.height;
+ let p=0,ph=0,t0=performance.now();scene.style.transformOrigin='0 0';
+ const at=(p,bob=0)=>{const s=1/((1-p)+p/s1),q=(s-1)/(s1-1),fx=W/2+(Dx-W/2)*q,fy=FY+(Dy-FY)*q,ay=FY+(H*.6-FY)*q;
+  return `translate(${(W/2-fx*s).toFixed(1)}px,${(ay-fy*s+bob).toFixed(1)}px) scale(${s.toFixed(4)})`};
+ await new Promise(done=>{const loop=now=>{const dt=Math.min(.05,(now-t0)/1000);t0=now;const [,y]=J.get();
+  if(Math.abs(y)>.15){p=Math.min(1,Math.max(0,p-y*dt/7));ph+=dt*8*Math.min(1,Math.abs(y))}
+  scene.style.transform=at(p,Math.abs(y)>.15&&p<1?Math.abs(Math.sin(ph))*-4:0);
+  if(p>=1){done();return}requestAnimationFrame(loop)};requestAnimationFrame(loop)});
+ J.remove();lab.remove();
+ // apre la porta
+ await wait(R?1:300);
+ await anim(dg,[{transform:'none'},{transform:'perspective(60px) rotateY(-75deg)'}],{duration:R?1:1100,easing:'cubic-bezier(.4,0,.3,1)'});
+ await wait(R?1:300);
+ // entra: si attraversa la porta
+ fade.hidden=false;fade.style.background='#fff1d6';const cur=scene.style.transform,S1=scene.getBoundingClientRect(),d1=door.getBoundingClientRect(),k=4;
+ const ox=d1.left+d1.width/2,oy=d1.top+d1.height*.55;
+ await Promise.all([anim($('#stage'),[{transform:'none',transformOrigin:`${ox}px ${oy}px`},{transform:`scale(${k})`,transformOrigin:`${ox}px ${oy}px`}],{duration:R?1:1100,easing:'ease-in'}),
+  anim(fade,[{opacity:0},{opacity:0,offset:.4},{opacity:1}],{duration:R?1:1100,easing:'ease-in'})]);
  ipw.style.visibility='hidden';inside.hidden=false;$('#stage').hidden=true;
  tableGifts();
  const nt=document.createElement('button');nt.type='button';nt.id='note';nt.setAttribute('aria-label','Un fogliettino sul tavolo: aprilo');
  nt.innerHTML='<svg viewBox="0 0 60 44" width="100%" aria-hidden="true"><path d="M4 10L52 2L58 34L8 42Z" fill="#fffaf0" stroke="#d9c9a8" stroke-width="1.2"/><path d="M12 16L48 10M13 22L44 17M14 28L50 22M15 34L36 31" stroke="#9fb8d6" stroke-width="1.6" stroke-linecap="round"/><path d="M46 3l6 -1 1 6z" fill="#e8dcc4"/></svg>';
- nt.style.background='none';nt.style.border='0';nt.style.padding='0';
- $('#room').append(nt);placeW(nt,[.16,.45,-.3],.17);nt.style.zIndex=320;
- await anim(fade,[{opacity:1},{opacity:0}],{duration:R?1:900});fade.hidden=true;
- nt.animate([{transform:'rotate(0)'},{transform:'rotate(-6deg) scale(1.08)'},{transform:'rotate(0)'}],{duration:900,iterations:3,delay:400});
- const tip=document.createElement('div');tip.id='seek';tip.style.fontSize='clamp(24px,6.5vw,38px)';Object.assign(tip.style,{whiteSpace:'normal',width:'min(80vw,640px)',textAlign:'center',top:'max(64px,4%)'});tip.textContent='Il pinguino non c\'è... ma c\'è un fogliettino!';document.body.append(tip);
- await new Promise(r=>nt.onclick=r);tip.remove();
- const o=document.createElement('div');o.id='noteo';o.innerHTML=`<div class="paper" role="dialog" aria-modal="true" aria-label="Il fogliettino">${NOTE24}<small>tocca per chiudere</small></div>`;
- document.body.append(o);o.firstChild.animate([{transform:'rotate(-14deg) scale(.4)',opacity:0},{transform:'rotate(-2deg)',opacity:1}],{duration:R?1:500,easing:'cubic-bezier(.2,1.3,.4,1)'});
- o.onclick=()=>o.remove();
+ Object.assign(nt.style,{background:'none',border:'0',padding:'0'});$('#room').append(nt);EXTRA.push([nt,[.16,.45,-.3],.17,6]);
+ // vista in prima persona dalla porta: si fa un passo dentro guardando verso il tavolo
+ const Dp=atAz(-29,{inset:.12}),In=atAz(-29,{inset:.75}),aim=(x,z)=>Math.atan2(.45-x,.15-z);
+ const setCam=(x,z,yaw)=>{CAM.x=x;CAM.z=z;CAM.yaw=yaw;CAM.c=Math.cos(yaw);CAM.s=Math.sin(yaw);buildRoom(true)};
+ CAM.on=true;setCam(Dp[0],Dp[2],aim(Dp[0],Dp[2]));
+ await anim(fade,[{opacity:1},{opacity:0}],{duration:R?1:900});fade.hidden=true;fade.style.background='';
+ {const T=R?1:1400,a0=performance.now();await new Promise(ok=>{const st=n=>{const u=Math.min(1,(n-a0)/T),e=u*u*(3-2*u),x=Dp[0]+(In[0]-Dp[0])*e,z=Dp[2]+(In[2]-Dp[2])*e;
+  setCam(x,z,aim(x,z));if(u<1)requestAnimationFrame(st);else ok()};requestAnimationFrame(st)})}
+ const tip=document.createElement('div');tip.id='seek';tip.style.fontSize='clamp(24px,6.5vw,38px)';Object.assign(tip.style,{whiteSpace:'normal',width:'min(80vw,640px)',textAlign:'center',top:'max(64px,4%)'});
+ tip.textContent='Il pinguino non c\'è... ma c\'è un fogliettino sul tavolo!';document.body.append(tip);setTimeout(()=>tip.animate([{opacity:1},{opacity:0}],{duration:800,fill:'forwards'}),5000);
+ nt.animate([{transform:'rotate(0)'},{transform:'rotate(-6deg) scale(1.08)'},{transform:'rotate(0)'}],{duration:900,iterations:4,delay:300});
+ // si gira per l'igloo con la levetta
+ const J2=makeJoy();let t1=performance.now(),bob=0;
+ const loop2=now=>{const dt=Math.min(.05,(now-t1)/1000);t1=now;const [x,y]=J2.get();
+  if(Math.abs(x)>.12||Math.abs(y)>.12){let yaw=CAM.yaw+x*1.4*dt,sp=-y*1.1*dt,nx=CAM.x+Math.sin(yaw)*sp,nz=CAM.z+Math.cos(yaw)*sp;
+   const rr=Math.hypot(nx,nz),RM=RD-.6;if(rr>RM){nx*=RM/rr;nz*=RM/rr}
+   const tx=nx,tz=nz+.62,tr=Math.hypot(tx,tz),TM=.78;if(tr<TM){nx=tx*TM/tr;nz=tz*TM/tr-.62}
+   setCam(nx,nz,yaw)}
+  requestAnimationFrame(loop2)};requestAnimationFrame(loop2);
+ nt.onclick=()=>{if($('#noteo'))return;const o=document.createElement('div');o.id='noteo';o.innerHTML=`<div class="paper" role="dialog" aria-modal="true" aria-label="Il fogliettino">${NOTE24}<small>tocca per chiudere</small></div>`;
+  document.body.append(o);o.firstChild.animate([{transform:'rotate(-14deg) scale(.4)',opacity:0},{transform:'rotate(-2deg)',opacity:1}],{duration:R?1:500,easing:'cubic-bezier(.2,1.3,.4,1)'});
+  o.onclick=()=>o.remove()};
 }
 const NOTE24='Cara Asia,<br>sono uscito... segui le mie impronte!<br>— Il pinguino stregone';
 // il regalo di oggi è già stato riscattato: il pinguino stregone dorme, con il timer per mezzanotte
@@ -929,8 +953,18 @@ const f1=v=>v.toFixed(1);
 const RD=2.2,DH=2.1,CZ=-1.45,EYE=1.0,DEG=Math.PI/180;
 let V={f:500,yh:300,H:700,tm:1,sc:1};
 const domeR=y=>RD*Math.sqrt(Math.max(0,1-(y/DH)**2));
-function proj(x,y,z){const dz=z-CZ;return [500+V.f*x/dz,V.yh-V.f*(y-EYE)/dz,dz]}
-const vis=(x,z)=>{const dz=z-CZ;return dz>.15&&Math.abs(x/dz)<V.tt+.6};
+// telecamera: di solito seduta al tavolo (x 0, z CZ, guarda avanti); il 24 (prova) si può muovere per l'igloo
+const CAM={on:false,x:0,z:CZ,yaw:0,c:1,s:0};
+const camXZ=(x,z)=>{const dx=x-CAM.x,dz=z-CAM.z;return [dx*CAM.c-dz*CAM.s,dx*CAM.s+dz*CAM.c]};
+function proj(x,y,z){const [xr,dz]=camXZ(x,z);return [500+V.f*xr/dz,V.yh-V.f*(y-EYE)/dz,dz]}
+const vis=(x,z)=>{const [xr,dz]=camXZ(x,z);return dz>.15&&Math.abs(xr/dz)<V.tt+.6};
+const seen=(x,z,m=.6)=>{const [xr,dz]=camXZ(x,z);return dz>.22&&Math.abs(xr/dz)<V.tt+m};
+// poligono 3D proiettato, tagliato davanti alla telecamera
+function polyPath(P){const N=.12,q=P.map(p=>[p,camXZ(p[0],p[2])[1]]),o=[];
+ for(let i=0;i<q.length;i++){const [a,da]=q[i],[b,db]=q[(i+1)%q.length];if(da>=N)o.push(a);
+  if((da>=N)!==(db>=N)){const t=(N-da)/(db-da);o.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t])}}
+ if(o.length<3)return '';return o.map((p,i)=>{const [X,Y]=proj(...p);return (i?'L':'M')+f1(X)+' '+f1(Y)}).join('')+'Z'}
+const EXTRA=[];
 function wallT(az,r){const c=Math.cos(az);return -CZ*c+Math.sqrt(CZ*CZ*c*c-(CZ*CZ-r*r))}
 function atAz(azDeg,{inset=0,d=null,y=0}={}){const a=azDeg*DEG,t=d??wallT(a,domeR(y))-inset;return [t*Math.sin(a),y,CZ+t*Math.cos(a)]}
 function ring(y,stepDeg=1.5,sag=null){const r=domeR(y);let s='',on=false;
@@ -953,9 +987,9 @@ function sq2quad(w,h,[[x0,y0],[x1,y1],[x2,y2],[x3,y3]]){
  const g=(sx*dy2-dx2*sy)/det,k=(dx1*sy-sx*dy1)/det;
  const a=x1-x0+g*x1,b=x3-x0+k*x3,d=y1-y0+g*y1,e=y3-y0+k*y3;
  return `matrix3d(${a/w},${d/w},0,${g/w},${b/h},${e/h},0,${k/h},0,0,1,0,${x0},${y0},0,1)`}
-function buildRoom(){
+function buildRoom(force){
  const iw=innerWidth,ih=innerHeight,key=iw+'x'+ih;
- if(key===buildRoom.k)return;buildRoom.k=key;
+ if(key===buildRoom.k&&!force)return;buildRoom.k=key;
  const H=1000*ih/iw,f=Math.min(806,H/1.55),yh=Math.min(.45*H,H-.98*f-20);
  V={f,yh,H,tt:500/f,sc:iw/1000};
  let A=`<defs>
@@ -970,27 +1004,25 @@ function buildRoom(){
    if(!vis(x0,z0)||!vis(x1,z1))continue;const [X0,Y0]=proj(x0,y0,z0),[X1,Y1]=proj(x1,y1,z1);J+=`M${f1(X0)} ${f1(Y0)}L${f1(X1)} ${f1(Y1)}`}}
  A+=`<path d="${J}" stroke="#7a93b0" stroke-opacity=".38" stroke-width="2"/>`;
  for(const y of YK.slice(1)){A+=`<path d="${ring(y)}" fill="none" stroke="#7a93b0" stroke-opacity=".45" stroke-width="2.4"/><path d="${ring(y-.012)}" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="1.4"/>`}
- {const [X,Y]=proj(0,DH,0);A+=`<circle cx="${f1(X)}" cy="${f1(Y)}" r="${f1(f*.32/1.45)}" fill="#a9bdd2" opacity=".5"/>`}
+ if(!CAM.on||seen(0,0,3)){const [X,Y]=proj(0,DH,0);A+=`<circle cx="${f1(X)}" cy="${f1(Y)}" r="${f1(f*.32/1.45)}" fill="#a9bdd2" opacity=".5"/>`}
  // bagliore del camino
- {const [X,Y,d]=proj(...atAz(-12.5,{inset:.3,y:.5}));A+=`<ellipse class="flick" cx="${f1(X)}" cy="${f1(Y)}" rx="${f1(f*1.6/d)}" ry="${f1(f*1.1/d)}" fill="url(#gGlowF)"/>`}
+ if(!CAM.on||seen(...[atAz(-12.5,{inset:.3})].map(p=>[p[0],p[2]])[0],1.5)){const [X,Y,d]=proj(...atAz(-12.5,{inset:.3,y:.5}));A+=`<ellipse class="flick" cx="${f1(X)}" cy="${f1(Y)}" rx="${f1(f*1.6/d)}" ry="${f1(f*1.1/d)}" fill="url(#gGlowF)"/>`}
  // pavimento
- {const r=RD;let pts=[];for(let a=-180;a<=180;a+=1){const x=r*Math.sin(a*DEG),z=r*Math.cos(a*DEG);if(vis(x,z))pts.push(proj(x,0,z))}
-  pts.sort((p,q)=>p[0]-q[0]);
-  const fl=`M-60 ${f1(H+60)}L-60 ${f1(pts[0][1])}`+pts.map(p=>`L${f1(p[0])} ${f1(p[1])}`).join('')+`L1060 ${f1(pts[pts.length-1][1])}L1060 ${f1(H+60)}Z`;
-  A+=`<path d="${pts.map((p,i)=>(i?'L':'M')+f1(p[0])+' '+f1(p[1]-6)).join('')}" fill="none" stroke="#8ea7c2" stroke-opacity=".35" stroke-width="16"/>`;
-  A+=`<path d="${fl}" fill="url(#gFloorV)"/>`;
-  A+=`<path d="${pts.map((p,i)=>(i?'L':'M')+f1(p[0])+' '+f1(p[1])).join('')}" fill="none" stroke="#a9927a" stroke-opacity=".5" stroke-width="2"/>`}
+ {const C0=[];for(let a=0;a<360;a+=2)C0.push([RD*Math.sin(a*DEG),0,RD*Math.cos(a*DEG)]);
+  const fl=polyPath(C0),rim=polyPath(C0.map(p=>[p[0]*.995,0,p[2]*.995]));
+  if(rim)A+=`<path d="${rim}" fill="none" stroke="#8ea7c2" stroke-opacity=".35" stroke-width="16" transform="translate(0 -6)"/>`;
+  if(fl)A+=`<path d="${fl}" fill="url(#gFloorV)" stroke="#a9927a" stroke-opacity=".5" stroke-width="2"/>`}
  // tappeti
- const rugAt=(cx,cz,rx,rz,fill,trim)=>{let s='';for(let a=0;a<360;a+=6){const [X,Y]=proj(cx+rx*Math.cos(a*DEG),0,cz+rz*Math.sin(a*DEG));s+=(a?'L':'M')+f1(X)+' '+f1(Y)}
-  let t='';if(trim){for(let a=0;a<=360;a+=6){const [X,Y]=proj(cx+rx*.88*Math.cos(a*DEG),0,cz+rz*.88*Math.sin(a*DEG));t+=(a?'L':'M')+f1(X)+' '+f1(Y)}}
-  return `<path d="${s}Z" fill="${fill}"/>`+(trim?`<path d="${t}" fill="none" stroke="${trim}" stroke-width="2.2" stroke-dasharray="7 6"/>`:'')};
+ const rugAt=(cx,cz,rx,rz,fill,trim)=>{const ell=k=>{const P=[];for(let a=0;a<360;a+=6)P.push([cx+rx*k*Math.cos(a*DEG),0,cz+rz*k*Math.sin(a*DEG)]);return polyPath(P)};
+  const s=ell(1),t=trim?ell(.88):'';if(!s)return '';
+  return `<path d="${s}" fill="${fill}"/>`+(trim&&t?`<path d="${t}" fill="none" stroke="${trim}" stroke-width="2.2" stroke-dasharray="7 6"/>`:'')};
  {const [x,,z]=atAz(-21,{d:2.45});A+=rugAt(x,z,.62,.42,'#b3202c','#ffc94a')}
  A+=rugAt(0,-.5,1.05,.68,'#f1e8dc','#d8c9b5');
  // finestrella
- {const [X,Y,d]=proj(...atAz(8,{y:1.38,inset:.02})),r=f*.17/d;
+ if(!CAM.on||seen(atAz(8)[0],atAz(8)[2],1)){const [X,Y,d]=proj(...atAz(8,{y:1.38,inset:.02})),r=f*.17/d;
   A+=`<g transform="translate(${f1(X)} ${f1(Y)}) scale(${(r/36).toFixed(3)})"><circle r="44" fill="#eef6ff"/><circle r="36" fill="url(#gNight)"/><circle cx="-12" cy="-12" r="1.8" fill="#fff"/><circle cx="12" cy="-18" r="1.4" fill="#fff"/><circle cx="6" cy="14" r="1.2" fill="#cfe8ff"/><circle cx="-10" cy="8" r="1" fill="#fff"/><circle r="44" fill="none" stroke="#9cb4cf" stroke-width="1.5"/></g>`}
  // porta (tunnel d'ingresso)
- {const [X,Y,d]=proj(...atAz(-29,{inset:.02})),s=f*.7/d/116;
+ if(!CAM.on||seen(atAz(-29)[0],atAz(-29)[2],1)){const [X,Y,d]=proj(...atAz(-29,{inset:.02})),s=f*.7/d/116;
   A+=`<g transform="translate(${f1(X)} ${f1(Y)}) scale(${s.toFixed(3)})"><path d="M-58 0V-90A58 58 0 0 1 58 -90V0Z" fill="#eef6ff"/><path d="M-58 -54H58M-30 -90V-54M30 -90V-54M0 -124V-90" stroke="#9cb4cf" stroke-width="2"/>
 <path id="idoorP" d="M-44 0V-84A44 44 0 0 1 44 -84V0Z" fill="url(#gTunnel)"/>
 <g transform="translate(0 -108)"><circle r="13" fill="none" stroke="#1f7a4d" stroke-width="7"/><circle r="13" fill="none" stroke="#2e9e62" stroke-width="2" stroke-dasharray="3 5"/><circle cx="-9" cy="-9" r="2.2" fill="#d62839"/><circle cx="10" cy="-6" r="2.2" fill="#d62839"/><circle cx="-11" cy="6" r="2.2" fill="#ffc94a"/><circle cx="9" cy="9" r="2.2" fill="#d62839"/><path d="M0 12l-7 5 2-8zM0 12l7 5-2-8z" fill="#d62839"/><circle cy="12" r="2.6" fill="#b3202c"/></g></g>`}
@@ -1010,6 +1042,7 @@ function buildRoom(){
  const arch=$('#arch');arch.setAttribute('viewBox',`0 0 1000 ${f1(H)}`);arch.innerHTML=A;
  // arredi: [id, azimut°, opzioni posizione, larghezza in metri]
  const place=(id,pos,w)=>{const [X,Y,d]=proj(...pos),wu=f*w/d,e=$('#'+id).style;
+  if(CAM.on){const ok=seen(pos[0],pos[2],1+w);e.display=ok?'':'none';if(!ok)return 9}
   e.left=(X-wu/2)/10+'%';e.width=wu/10+'%';e.bottom=(H-Y)/H*100+'%';e.zIndex=200-Math.round(d*40);return d};
  place('lantern',atAz(-21.5,{inset:.3}),.2);
  place('fire',atAz(-12.5,{inset:.3}),.95);
@@ -1017,19 +1050,22 @@ function buildRoom(){
  place('logs',atAz(46,{inset:.3}),.45);
  place('itree',atAz(19,{inset:.45}),1.0);
  place('deer1',atAz(-40,{d:2.2}),.7);
- quadOnWall($('#sofa'),34,.4,1.1,280,150);
+ {const sf=wallFrame(34,.4),ok=!CAM.on||(seen(sf.x-sf.tg[0]*.6,sf.z-sf.tg[1]*.6,9)&&seen(sf.x+sf.tg[0]*.6,sf.z+sf.tg[1]*.6,9));$('#sofa').style.display=ok?'':'none';if(ok)quadOnWall($('#sofa'),34,.4,1.1,280,150)}
  const pd=place('ipw',atAz(0,{d:1.55,y:.2}),.85);
+ {const m0=$('#mist').style;m0.display=!CAM.on||seen(0,.1,2)?'':'none'}
  {const [X,Y]=proj(0,2.08,.1),m=$('#mist').style;m.left=X/10+'%';m.top=Y/H*100+'%';m.height=f*.55/1.55/H*100+'%';m.zIndex=200-Math.round(1.55*40)+1}
  // tavolo vicino a chi guarda
  const TZ=-.62,TR=.45,TY=.45;
- const circ=(r,y)=>{let s='';for(let a=0;a<360;a+=3){const [X,Y]=proj(r*Math.cos(a*DEG),y,TZ+r*Math.sin(a*DEG));s+=(a?'L':'M')+f1(X)+' '+f1(Y)}return s+'Z'};
+ const circ=(r,y)=>{const P=[];for(let a=0;a<360;a+=3)P.push([r*Math.cos(a*DEG),y,TZ+r*Math.sin(a*DEG)]);return polyPath(P)};
  const T=`<defs><linearGradient id="gTopV" x1="0" y1="${f1(yh+.4*f)}" x2="0" y2="${f1(yh+1.5*f)}" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#a0632f"/><stop offset="1" stop-color="#7a4520"/></linearGradient></defs>
 <path d="${circ(TR,TY-.06)}" fill="#4a2510"/><path d="${circ(TR,TY)}" fill="url(#gTopV)"/><path d="${circ(TR-.03,TY)}" fill="none" stroke="#c48a52" stroke-opacity=".5" stroke-width="2"/>
 <path d="${circ(.37,TY)}" fill="#b3202c"/><path d="${circ(.345,TY)}" fill="none" stroke="#fff" stroke-opacity=".8" stroke-width="2" stroke-dasharray="7 6"/>`;
- for(const [id,pos] of [['mug1',[.27,TY,-.4]],['mug2',[-.29,TY,-.86]]]){const dd=place(id,pos,.125);$('#'+id).style.zIndex=330-Math.round(dd*20)}
- const tv=$('#tblv');tv.setAttribute('viewBox',`0 0 1000 ${f1(H)}`);tv.innerHTML=T;
- place('ball',[0,TY,-.42],.23);ball.style.zIndex=303;
+ const TZI=CAM.on?200-Math.round(Math.max(.3,camXZ(0,TZ)[1])*40)+1:300;
+ for(const [id,pos] of [['mug1',[.27,TY,-.4]],['mug2',[-.29,TY,-.86]]]){const dd=place(id,pos,.125);$('#'+id).style.zIndex=CAM.on?TZI+2:330-Math.round(dd*20)}
+ const tv=$('#tblv');tv.setAttribute('viewBox',`0 0 1000 ${f1(H)}`);tv.innerHTML=T;tv.style.zIndex=TZI;
+ place('ball',[0,TY,-.42],.23);ball.style.zIndex=CAM.on?TZI+3:303;
  placeGifts();
+ for(const [el,pos,w,zi] of EXTRA){const ok=!CAM.on||seen(pos[0],pos[2],1);el.style.display=ok?'':'none';if(ok){placeW(el,pos,w);if(zi)el.style.zIndex=CAM.on?TZI+zi:300+zi}}
 }
 {let t;addEventListener('resize',()=>{clearTimeout(t);t=setTimeout(buildRoom,150)})}
 $('#istars').innerHTML=Array.from({length:60},()=>`<i style="left:${rnd(0,100)}%;top:${rnd(2,60)}%;animation-delay:-${rnd(0,3)}s"></i>`).join('');
@@ -1209,7 +1245,8 @@ function giftEl(d){if(GIFTS[d])return GIFTS[d];const el=document.createElementNS
 // regali gia aperti: per terra davanti al divano, lungo la parete
 function floorPos(d){const k=d-20,{x,z,n,tg}=wallFrame(34,.4),off=[[-.42,.42],[-.02,.5],[.36,.44],[-.22,.86],[.16,.9]][k];return [x+tg[0]*off[0]*(proj(x+tg[0],0,z+tg[1])[0]>proj(x,0,z)[0]?1:-1)-n[0]*off[1],z+tg[1]*off[0]*(proj(x+tg[0],0,z+tg[1])[0]>proj(x,0,z)[0]?1:-1)-n[1]*off[1]]}
 function placeGifts(){for(const d in GIFTS){const fl=+d<ST.t&&!isMissed(d),[x,z]=fl?floorPos(+d):GPOS[d],[X,Y,dd]=proj(x,fl?0:.45,z),w=fl?.3:d==ST.t?.25:.21,wu=V.f*w/dd,e=GIFTS[d].style;
- e.left=(X-wu/2)/10+'%';e.width=wu/10+'%';e.bottom=(V.H-Y)/V.H*100+'%';e.zIndex=fl?200-Math.round(dd*40):330-Math.round(dd*20)}}
+ if(CAM.on){const ok=seen(x,z,1);e.display=ok?'':'none';if(!ok)continue}
+ e.left=(X-wu/2)/10+'%';e.width=wu/10+'%';e.bottom=(V.H-Y)/V.H*100+'%';e.zIndex=fl?200-Math.round(dd*40):CAM.on?200-Math.round(Math.max(.3,camXZ(0,-.62)[1])*40)+5:330-Math.round(dd*20)}}
 function tableGifts(){for(let d=20;d<=Math.min(24,ST.t);d++){if((d===ST.t&&!ST.done)||isMissed(d))continue;giftEl(d).style.visibility='visible'}}
 const dayStart=d=>new Date(Date.UTC(rome(now()).year,11,d)-3600e3); // mezzanotte italiana (UTC+1 a dicembre)
 const LOCK='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2" fill="#ffd978"/><path d="M8 11V8a4 4 0 0 1 8 0v3" stroke="#ffd978" stroke-width="2.4" fill="none"/></svg>';
