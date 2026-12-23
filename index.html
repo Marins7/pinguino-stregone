@@ -192,6 +192,8 @@ h2{font:700 clamp(36px,8vw,52px)/1.05 'Mountains of Christmas',Georgia,serif;mar
 #nap .glow{animation:glow 2.8s ease-in-out infinite alternate}
 @keyframes glow{to{opacity:.55}}
 @media(prefers-reduced-motion:reduce){#nap .zz,#nap .breath,#nap .glow{animation:none}#nap .zz{opacity:1}}
+.rbed .breath{transform-box:fill-box;transform-origin:50% 100%;animation:breath 3.6s ease-in-out infinite}.rbed .glow{animation:glow 2.8s ease-in-out infinite alternate}
+#room .rbed,#room .rframe{overflow:visible;pointer-events:none}
 /* 24 (prova): cerca il pinguino */
 #steps{position:absolute;inset:0;width:100%;height:100%;z-index:66;pointer-events:none;overflow:visible}
 #seek{position:fixed;left:50%;top:max(14px,3%);transform:translateX(-50%);z-index:150;font:700 clamp(30px,8vw,48px)/1.1 'Mountains of Christmas',Georgia,serif;color:#fff;text-shadow:0 0 18px rgba(170,150,255,.9),0 2px 8px rgba(0,0,0,.5);white-space:nowrap;pointer-events:none}
@@ -689,6 +691,25 @@ const peng=(scarf,hero,cardId,plain)=>{
   <ellipse cx="88" cy="52" rx="9" ry="23" fill="#1b2230" transform="rotate(40 88 52)"/>`:''}
  </g>`};
 // ===== 24 dicembre (prova): niente pinguino, solo impronte verso le montagne =====
+function snowPath(){
+ const NS='http://www.w3.org/2000/svg',sv=document.createElementNS(NS,'svg');sv.id='steps';sv.setAttribute('aria-hidden','true');
+ const S=scene.getBoundingClientRect(),d=door.getBoundingClientRect(),W=S.width,H=S.height;sv.setAttribute('viewBox',`0 0 ${W} ${H}`);
+ const E=[d.left+d.width*.5-S.left,d.bottom-S.top],B=[W*.5,H+20],C=[W*.5+(E[0]-W*.5)*.25,H*.86];
+ const bz=(t,k)=>(1-t)*(1-t)*B[k]+2*(1-t)*t*C[k]+t*t*E[k];
+ const wd=t=>(W*.34)*(1-t)+d.width*.62*t;
+ const side=sg=>{const pts=[];for(let i=0;i<=24;i++){const t=i/24,x=bz(t,0),y=bz(t,1),dx=bz(Math.min(1,t+.01),0)-bz(Math.max(0,t-.01),0),dy=bz(Math.min(1,t+.01),1)-bz(Math.max(0,t-.01),1),l=Math.hypot(dx,dy);pts.push([x-dy/l*wd(t)*sg,y+dx/l*wd(t)*sg*.35])}return pts};
+ const Lp=side(1),Rp=side(-1),poly=[...Lp,...Rp.reverse()].map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join('')+'Z';
+ let lamps='';for(const t of [.12,.36,.58,.78]){for(const sg of [1,-1]){const x=bz(t,0),y=bz(t,1),dx=bz(t+.01,0)-x,dy=bz(t+.01,1)-y,l=Math.hypot(dx,dy),o=wd(t)*1.18,
+  px=x-dy/l*o*sg,py=y+dx/l*o*sg*.35,k=(1-t*.82)*Math.max(.6,H/800)*1.1;
+  lamps+=`<g transform="translate(${px.toFixed(1)} ${py.toFixed(1)}) scale(${k.toFixed(3)})"><ellipse cy="2" rx="16" ry="4" fill="#5f7ea6" opacity=".35"/><circle class="lglow" cy="-58" r="34" fill="url(#gLamp24)"/><rect x="-2.5" y="-46" width="5" height="48" rx="2" fill="#2b2b38"/><rect x="-9" y="-70" width="18" height="24" rx="3" fill="#2b2b38"/><rect x="-6" y="-67" width="12" height="18" rx="2" fill="#ffd27a"/><path d="M-11 -70h22l-5-8h-12z" fill="#2b2b38"/><path d="M-6 -52q6-12 0-14q6 4 6 14" fill="#ff9a3d" opacity=".8"/><path d="M-11 -71q11 -7 22 0" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/></g>`}}
+ sv.innerHTML=`<defs><linearGradient id="gPath24" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#bccde3"/><stop offset="1" stop-color="#dde8f5"/></linearGradient>
+<radialGradient id="gLamp24"><stop offset="0" stop-color="#ffd27a" stop-opacity=".75"/><stop offset=".5" stop-color="#ffb347" stop-opacity=".22"/><stop offset="1" stop-color="#ffb347" stop-opacity="0"/></radialGradient>
+<filter id="fPath24" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="3"/></filter></defs>
+<path d="${poly}" fill="#9fb4d0" opacity=".55" filter="url(#fPath24)" transform="translate(0 4)"/><path d="${poly}" fill="url(#gPath24)"/>
+<path d="${[...Array(25)].map((_,i)=>{const t=i/24;return (i?'L':'M')+bz(t,0).toFixed(1)+' '+bz(t,1).toFixed(1)}).join('')}" stroke="#c9d7ea" stroke-width="${(W*.03).toFixed(1)}" fill="none" opacity=".6" stroke-dasharray="${(W*.02).toFixed(1)} ${(W*.035).toFixed(1)}"/>
+${lamps}`;
+ scene.append(sv);
+}
 function footprints(){
  const sv=document.createElementNS('http://www.w3.org/2000/svg','svg');sv.id='steps';sv.setAttribute('aria-hidden','true');
  const S=scene.getBoundingClientRect(),d=door.getBoundingClientRect(),W=S.width,H=S.height;
@@ -719,13 +740,18 @@ function makeJoy(){
  return {get(){let x=vx,y=vy;if(keys.ArrowLeft)x=-1;if(keys.ArrowRight)x=1;if(keys.ArrowUp)y=-1;if(keys.ArrowDown)y=1;return [x,y]},
   remove(){removeEventListener('keydown',kd);removeEventListener('keyup',kd);joy.remove();hint.remove()}};
 }
+function creak(){const c=MUS.ctx;if(!c||c.state!=='running'||!MUS.on)return;const t=c.currentTime,o=c.createOscillator(),v=c.createGain(),f=c.createBiquadFilter();
+ o.type='sawtooth';o.frequency.setValueAtTime(140,t);o.frequency.linearRampToValueAtTime(210,t+.5);o.frequency.linearRampToValueAtTime(120,t+1.1);
+ f.type='bandpass';f.frequency.value=900;f.Q.value=6;v.gain.setValueAtTime(0,t);v.gain.linearRampToValueAtTime(.07,t+.15);v.gain.linearRampToValueAtTime(0,t+1.2);
+ o.connect(f);f.connect(v);v.connect(MUS.m);o.start(t);o.stop(t+1.25)}
 async function search24(){
  $('#flock').style.display='none';hero.style.display='none';
- footprints();
+ snowPath();
  // porta di legno chiusa sull'igloo
  const NS='http://www.w3.org/2000/svg',dg=document.createElementNS(NS,'g');
- dg.innerHTML='<path d="M19 132V109A18 18 0 0 1 55 109V132Z" fill="#7a4a26" stroke="#4a2a12" stroke-width="1.2"/><path d="M28 94V132M37 91V132M46 94V132" stroke="#5a3418" stroke-width="1"/><path d="M21 104H53M20 122H54" stroke="#4a2a12" stroke-width="2.2"/><circle cx="49" cy="116" r="1.8" fill="#e9c46a"/>';
- dg.style.transformBox='fill-box';dg.style.transformOrigin='0% 50%';door.after(dg);
+ dg.innerHTML='<defs><linearGradient id="gWood24" x1="0" x2="1"><stop offset="0" stop-color="#6b3f1f"/><stop offset=".5" stop-color="#8e5a31"/><stop offset="1" stop-color="#6b3f1f"/></linearGradient></defs><path d="M19 132V109A18 18 0 0 1 55 109V132Z" fill="url(#gWood24)" stroke="#3e220e" stroke-width="1.4"/><path d="M27.5 93.5V132M37 91V132M46.5 93.5V132" stroke="#4a2a12" stroke-width=".9" opacity=".8"/><path d="M21 103H53M20 121H54" stroke="#2b2b38" stroke-width="2.4" stroke-linecap="round"/><circle cx="23" cy="103" r=".9" fill="#888"/><circle cx="23" cy="121" r=".9" fill="#888"/><circle cx="37" cy="106" r="5.4" fill="none" stroke="#1f7a4d" stroke-width="2.4"/><circle cx="37" cy="106" r="5.4" fill="none" stroke="#2e9e62" stroke-width=".8" stroke-dasharray="1.2 2"/><circle cx="33.5" cy="102.5" r=".9" fill="#d62839"/><circle cx="40.6" cy="104" r=".9" fill="#d62839"/><circle cx="37" cy="111.3" r=".9" fill="#ffd978"/><path d="M35.5 111.5l-1.5 3.5M38.5 111.5l1.5 3.5" stroke="#d62839" stroke-width="1.1" stroke-linecap="round"/><circle cx="50" cy="117" r="1.9" fill="#e9c46a" stroke="#a37a1c" stroke-width=".5"/>';
+ dg.style.transformBox='fill-box';dg.style.transformOrigin='0% 50%';door.after(dg);door.setAttribute('fill','#ffcf7a');
+ const rays=document.createElementNS(NS,'path');rays.setAttribute('d','M37 120L-40 160L-10 175ZM37 120L10 190L50 192ZM37 120L80 186L110 170ZM37 120L120 150L118 132Z');rays.setAttribute('fill','#ffd27a');rays.setAttribute('opacity','0');rays.style.mixBlendMode='screen';door.before(rays);
  const lab=document.createElement('div');lab.id='seek';lab.textContent='Cerca il pinguino';document.body.append(lab);
  lab.animate([{opacity:0,transform:'translate(-50%,-12px)'},{opacity:1,transform:'translate(-50%,0)'}],{duration:R?1:900,easing:'ease-out'});
  const J=makeJoy();
@@ -733,8 +759,9 @@ async function search24(){
  const W=innerWidth,H=scene.offsetHeight,FY=H*.62,S0=scene.getBoundingClientRect(),d0=door.getBoundingClientRect();
  const Dx=d0.left+d0.width/2-S0.left,Dy=d0.top+d0.height*.55-S0.top,s1=H*.42/d0.height;
  let p=0,ph=0,t0=performance.now();scene.style.transformOrigin='0 0';
- const at=(p,bob=0)=>{const s=1/((1-p)+p/s1),q=(s-1)/(s1-1),fx=W/2+(Dx-W/2)*q,fy=FY+(Dy-FY)*q,ay=FY+(H*.6-FY)*q;
-  return `translate(${(W/2-fx*s).toFixed(1)}px,${(ay-fy*s+bob).toFixed(1)}px) scale(${s.toFixed(4)})`};
+ const at=(p,bob=0)=>{const s=1/((1-p)+p/s1),q=1-(1-p)**3,fx=W/2+(Dx-W/2)*q,fy=FY+(Dy-FY)*q,ay=FY+(H*.6-FY)*q;
+  const tx=Math.min(0,Math.max(W-W*s,W/2-fx*s)),ty=Math.min(0,Math.max(H-H*s,ay-fy*s));
+  return `translate(${tx.toFixed(1)}px,${(ty+bob).toFixed(1)}px) scale(${s.toFixed(4)})`};
  await new Promise(done=>{const loop=now=>{const dt=Math.min(.05,(now-t0)/1000);t0=now;const [,y]=J.get();
   if(Math.abs(y)>.15){p=Math.min(1,Math.max(0,p-y*dt/7));ph+=dt*8*Math.min(1,Math.abs(y))}
   scene.style.transform=at(p,Math.abs(y)>.15&&p<1?Math.abs(Math.sin(ph))*-4:0);
@@ -742,7 +769,9 @@ async function search24(){
  J.remove();lab.remove();
  // apre la porta
  await wait(R?1:300);
- await anim(dg,[{transform:'none'},{transform:'perspective(60px) rotateY(-75deg)'}],{duration:R?1:1100,easing:'cubic-bezier(.4,0,.3,1)'});
+ creak();
+ rays.animate([{opacity:0},{opacity:.45}],{duration:R?1:1100,fill:'forwards',easing:'ease-in'});
+ await anim(dg,[{transform:'none'},{transform:'perspective(60px) rotateY(-12deg)',offset:.25},{transform:'perspective(60px) rotateY(-80deg)'}],{duration:R?1:1400,easing:'cubic-bezier(.45,0,.3,1)'});
  await wait(R?1:300);
  // entra: si attraversa la porta
  fade.hidden=false;fade.style.background='#fff1d6';const cur=scene.style.transform,S1=scene.getBoundingClientRect(),d1=door.getBoundingClientRect(),k=4;
@@ -754,15 +783,17 @@ async function search24(){
  const nt=document.createElement('button');nt.type='button';nt.id='note';nt.setAttribute('aria-label','Un fogliettino sul tavolo: aprilo');
  nt.innerHTML='<svg viewBox="0 0 60 44" width="100%" aria-hidden="true"><path d="M4 10L52 2L58 34L8 42Z" fill="#fffaf0" stroke="#d9c9a8" stroke-width="1.2"/><path d="M12 16L48 10M13 22L44 17M14 28L50 22M15 34L36 31" stroke="#9fb8d6" stroke-width="1.6" stroke-linecap="round"/><path d="M46 3l6 -1 1 6z" fill="#e8dcc4"/></svg>';
  Object.assign(nt.style,{background:'none',border:'0',padding:'0'});$('#room').append(nt);EXTRA.push([nt,[.16,.45,-.3],.17,6]);
+ {const {bed,fr}=napScene(true);$('#room').append(bed,fr);
+  ROOM24.push({el:bed,az:180,inset:.34,w:2.1,pw:960,ph:440,y0:-2.1*30/960,shadow:[[0,0,-1.78],1.05,.42,.3]},{el:fr,az:180,inset:.62,w:.36,pw:300,ph:400,y0:1.02})}
  // vista in prima persona dalla porta: si fa un passo dentro guardando verso il tavolo
- const Dp=atAz(-29,{inset:.12}),In=atAz(-29,{inset:.75}),aim=(x,z)=>Math.atan2(.45-x,.15-z);
+ const Dp=atAz(-29,{inset:.12}),In=atAz(-29,{inset:.8}),aim=(x,z)=>Math.atan2(.15-x,-1.05-z);
  const setCam=(x,z,yaw)=>{CAM.x=x;CAM.z=z;CAM.yaw=yaw;CAM.c=Math.cos(yaw);CAM.s=Math.sin(yaw);buildRoom(true)};
  CAM.on=true;setCam(Dp[0],Dp[2],aim(Dp[0],Dp[2]));
  await anim(fade,[{opacity:1},{opacity:0}],{duration:R?1:900});fade.hidden=true;fade.style.background='';
  {const T=R?1:1400,a0=performance.now();await new Promise(ok=>{const st=n=>{const u=Math.min(1,(n-a0)/T),e=u*u*(3-2*u),x=Dp[0]+(In[0]-Dp[0])*e,z=Dp[2]+(In[2]-Dp[2])*e;
   setCam(x,z,aim(x,z));if(u<1)requestAnimationFrame(st);else ok()};requestAnimationFrame(st)})}
  const tip=document.createElement('div');tip.id='seek';tip.style.fontSize='clamp(24px,6.5vw,38px)';Object.assign(tip.style,{whiteSpace:'normal',width:'min(80vw,640px)',textAlign:'center',top:'max(64px,4%)'});
- tip.textContent='Il pinguino non c\'è... ma c\'è un fogliettino sul tavolo!';document.body.append(tip);setTimeout(()=>tip.animate([{opacity:1},{opacity:0}],{duration:800,fill:'forwards'}),5000);
+ tip.textContent='Shhh... il pinguino stregone dorme. Sul tavolo c\'è un fogliettino!';document.body.append(tip);setTimeout(()=>tip.animate([{opacity:1},{opacity:0}],{duration:800,fill:'forwards'}),5000);
  nt.animate([{transform:'rotate(0)'},{transform:'rotate(-6deg) scale(1.08)'},{transform:'rotate(0)'}],{duration:900,iterations:4,delay:300});
  // si gira per l'igloo con la levetta
  const J2=makeJoy();let t1=performance.now(),bob=0;
@@ -779,7 +810,7 @@ async function search24(){
 const NOTE24='Cara Asia,<br>sono uscito... segui le mie impronte!<br>— Il pinguino stregone';
 // il regalo di oggi è già stato riscattato: il pinguino stregone dorme, con il timer per mezzanotte
 const napDay=()=>ST.done&&ST.t>=20&&ST.t<=23;
-function napScene(){
+function napScene(room){
  const base=peng('#1f7a4d',1,'',1).replace(/<ellipse cx="50" cy="116"[^>]*\/>/,'');
  const t=ST.t,sleepy=base.replace(/<g class="ey">(?:(?!<\/g>).)*<\/g>/g,m=>{const x=m.includes('cx="41"')?41:59;return `<g class="eop" style="display:none">${m}</g><path class="ecl" d="M${x-5} 40q5 4 10 0" stroke="#1b2230" stroke-width="2.4" fill="none" stroke-linecap="round"/>`});
  // di schiena: niente pancia, faccia, barba e becco
@@ -862,6 +893,10 @@ function napScene(){
  <g class="zzg" font-family="Nunito,system-ui,sans-serif" font-weight="800" fill="#fff" stroke="#3f2fa6" stroke-width="2.5" paint-order="stroke"><g transform="rotate(-12 262 132)"><text class="zq" x="262" y="132" font-size="20" style="opacity:0">z</text></g><g transform="rotate(-12 282 116)"><text class="zq" x="282" y="116" font-size="25" style="opacity:0">z</text></g><g transform="rotate(-12 306 98)"><text class="zq" x="306" y="98" font-size="31" style="opacity:0">Z</text></g><g transform="rotate(-12 334 76)"><text class="zq" x="334" y="76" font-size="38" style="opacity:0">Z</text></g></g>
 </svg>
 <div class="tbox"><p>Shhh... il pinguino stregone sta dormendo</p><p>${t===23?"L'ultimo regalo arriva tra":'Il prossimo regalo arriva tra'}</p><div class="tt" aria-live="off"></div><small>Il regalo di oggi l'hai già riscattato: torna a mezzanotte!</small></div>`;
+ if(room){const bed=w.querySelector('.bed'),fr=w.querySelector('.frame');bed.querySelector('.whint').remove();
+  bed.removeAttribute('class');bed.setAttribute('class','rbed');fr.setAttribute('class','rframe');fr.setAttribute('overflow','visible');
+  const zq=[...bed.querySelectorAll('.zq')];(async()=>{for(;;){zq.forEach((z,n)=>z.animate([{opacity:0,translate:'-4px 6px'},{opacity:1,translate:'0 0',offset:.25},{opacity:1,translate:'2px -3px',offset:.75},{opacity:0,translate:'4px -8px'}],{duration:R?1:2600,delay:R?0:n*300,easing:'ease-in-out',fill:'both'}));await wait(R?400:2600+zq.length*300+300)}})();
+  return {bed,fr}}
  document.body.append(w);
  const tt=w.querySelector('.tt'),tick=()=>{tt.textContent=left(t+1)};tick();setInterval(tick,1000);
  // clic: si sveglia, "Chi è?", si gira dall'altra parte e "Mmm..."
@@ -965,6 +1000,11 @@ function polyPath(P){const N=.12,q=P.map(p=>[p,camXZ(p[0],p[2])[1]]),o=[];
   if((da>=N)!==(db>=N)){const t=(N-da)/(db-da);o.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t])}}
  if(o.length<3)return '';return o.map((p,i)=>{const [X,Y]=proj(...p);return (i?'L':'M')+f1(X)+' '+f1(Y)}).join('')+'Z'}
 const EXTRA=[];
+// quanto si vede di sbieco un oggetto appeso alla parete (1 = di fronte)
+const squash=p=>{if(!CAM.on)return 1;const r=Math.hypot(p[0],p[2]),nx=-p[0]/r,nz=-p[2]/r,cx=CAM.x-p[0],cz=CAM.z-p[2],cl=Math.hypot(cx,cz);return Math.max(.12,(nx*cx+nz*cz)/cl)};
+// ombre morbide sul pavimento sotto gli oggetti (danno profondità quando ci si muove)
+function floorShadow(cx,cz,rx,rz,op=.22){const P=[];for(let a=0;a<360;a+=12)P.push([cx+rx*Math.cos(a*DEG),0,cz+rz*Math.sin(a*DEG)]);const d=polyPath(P);return d?`<path d="${d}" fill="#3b2a1a" opacity="${op}" filter="url(#fShadow)"/>`:''}
+const ROOM24=[];
 function wallT(az,r){const c=Math.cos(az);return -CZ*c+Math.sqrt(CZ*CZ*c*c-(CZ*CZ-r*r))}
 function atAz(azDeg,{inset=0,d=null,y=0}={}){const a=azDeg*DEG,t=d??wallT(a,domeR(y))-inset;return [t*Math.sin(a),y,CZ+t*Math.cos(a)]}
 function ring(y,stepDeg=1.5,sag=null){const r=domeR(y);let s='',on=false;
@@ -973,15 +1013,16 @@ function ring(y,stepDeg=1.5,sag=null){const r=domeR(y);let s='',on=false;
   const [X,Y]=proj(x,sag?y-sag(a):y,z);s+=(on?'L':'M')+f1(X)+' '+f1(Y);on=true}
  return s}
 // mette un disegno frontale su un piano verticale tangente alla parete della cupola (segue la curva dell'igloo)
+const quadSeen=(az,inset,w)=>{if(!CAM.on)return true;const f=wallFrame(az,inset);return seen(f.x-f.tg[0]*w/2,f.z-f.tg[1]*w/2,9)&&seen(f.x+f.tg[0]*w/2,f.z+f.tg[1]*w/2,9)};
 function wallFrame(az,inset){const a=az*DEG,t=wallT(a,RD)-inset,x=t*Math.sin(a),z=CZ+t*Math.cos(a),r=Math.hypot(x,z),n=[x/r,z/r];return {x,z,n,tg:[n[1],-n[0]]}}
-function quadOnWall(el,az,inset,w,pw,ph){
+function quadOnWall(el,az,inset,w,pw,ph,y0=0){
  const {x,z,tg}=wallFrame(az,inset),h=w*ph/pw,sc=V.sc;
  let L=[x-tg[0]*w/2,z-tg[1]*w/2],Rr=[x+tg[0]*w/2,z+tg[1]*w/2];
  if(proj(L[0],0,L[1])[0]>proj(Rr[0],0,Rr[1])[0])[L,Rr]=[Rr,L];
  const P=(p,y)=>{const [X,Y]=proj(p[0],y,p[1]);return [X*sc,Y*sc]};
- const q=[P(L,h),P(Rr,h),P(Rr,0),P(L,0)];
+ const q=[P(L,h+y0),P(Rr,h+y0),P(Rr,y0),P(L,y0)];
  const e=el.style;e.left='0';e.top='0';e.bottom='auto';e.width=pw+'px';e.height=ph+'px';e.transformOrigin='0 0';e.transform=sq2quad(pw,ph,q);
- e.zIndex=200-Math.round(Math.hypot(x,z-CZ)*40)}
+ e.zIndex=200-Math.round((CAM.on?camXZ(x,z)[1]:Math.hypot(x,z-CZ))*40)}
 function sq2quad(w,h,[[x0,y0],[x1,y1],[x2,y2],[x3,y3]]){
  const dx1=x1-x2,dx2=x3-x2,dy1=y1-y2,dy2=y3-y2,sx=x0-x1+x2-x3,sy=y0-y1+y2-y3,det=dx1*dy2-dx2*dy1;
  const g=(sx*dy2-dx2*sy)/det,k=(dx1*sy-sx*dy1)/det;
@@ -1018,12 +1059,14 @@ function buildRoom(force){
   return `<path d="${s}" fill="${fill}"/>`+(trim&&t?`<path d="${t}" fill="none" stroke="${trim}" stroke-width="2.2" stroke-dasharray="7 6"/>`:'')};
  {const [x,,z]=atAz(-21,{d:2.45});A+=rugAt(x,z,.62,.42,'#b3202c','#ffc94a')}
  A+=rugAt(0,-.5,1.05,.68,'#f1e8dc','#d8c9b5');
+ if(CAM.on){A+='<defs><filter id="fShadow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="6"/></filter></defs>';
+  for(const [p,rx,rz,op] of [[atAz(19,{inset:.45}),.42,.3],[atAz(-21,{d:2.45}),.42,.22],[atAz(-40,{d:2.2}),.32,.16],[atAz(46,{inset:.3}),.25,.16],[atAz(-12.5,{inset:.25}),.5,.18,.15],[[0,0,-.62],.42,.42,.16],...ROOM24.map(o=>o.shadow).filter(Boolean)])A+=floorShadow(p[0],p[2],rx,rz,op)}
  // finestrella
- if(!CAM.on||seen(atAz(8)[0],atAz(8)[2],1)){const [X,Y,d]=proj(...atAz(8,{y:1.38,inset:.02})),r=f*.17/d;
-  A+=`<g transform="translate(${f1(X)} ${f1(Y)}) scale(${(r/36).toFixed(3)})"><circle r="44" fill="#eef6ff"/><circle r="36" fill="url(#gNight)"/><circle cx="-12" cy="-12" r="1.8" fill="#fff"/><circle cx="12" cy="-18" r="1.4" fill="#fff"/><circle cx="6" cy="14" r="1.2" fill="#cfe8ff"/><circle cx="-10" cy="8" r="1" fill="#fff"/><circle r="44" fill="none" stroke="#9cb4cf" stroke-width="1.5"/></g>`}
+ if(!CAM.on||seen(atAz(8)[0],atAz(8)[2],1)){const [X,Y,d]=proj(...atAz(8,{y:1.38,inset:.02})),r=f*.17/d,sx=squash(atAz(8));
+  A+=`<g transform="translate(${f1(X)} ${f1(Y)}) scale(${(r/36*sx).toFixed(3)} ${(r/36).toFixed(3)})"><circle r="44" fill="#eef6ff"/><circle r="36" fill="url(#gNight)"/><circle cx="-12" cy="-12" r="1.8" fill="#fff"/><circle cx="12" cy="-18" r="1.4" fill="#fff"/><circle cx="6" cy="14" r="1.2" fill="#cfe8ff"/><circle cx="-10" cy="8" r="1" fill="#fff"/><circle r="44" fill="none" stroke="#9cb4cf" stroke-width="1.5"/></g>`}
  // porta (tunnel d'ingresso)
- if(!CAM.on||seen(atAz(-29)[0],atAz(-29)[2],1)){const [X,Y,d]=proj(...atAz(-29,{inset:.02})),s=f*.7/d/116;
-  A+=`<g transform="translate(${f1(X)} ${f1(Y)}) scale(${s.toFixed(3)})"><path d="M-58 0V-90A58 58 0 0 1 58 -90V0Z" fill="#eef6ff"/><path d="M-58 -54H58M-30 -90V-54M30 -90V-54M0 -124V-90" stroke="#9cb4cf" stroke-width="2"/>
+ if(!CAM.on||seen(atAz(-29)[0],atAz(-29)[2],1)){const [X,Y,d]=proj(...atAz(-29,{inset:.02})),s=f*.7/d/116,sx=squash(atAz(-29));
+  A+=`<g transform="translate(${f1(X)} ${f1(Y)}) scale(${(s*sx).toFixed(3)} ${s.toFixed(3)})"><path d="M-58 0V-90A58 58 0 0 1 58 -90V0Z" fill="#eef6ff"/><path d="M-58 -54H58M-30 -90V-54M30 -90V-54M0 -124V-90" stroke="#9cb4cf" stroke-width="2"/>
 <path id="idoorP" d="M-44 0V-84A44 44 0 0 1 44 -84V0Z" fill="url(#gTunnel)"/>
 <g transform="translate(0 -108)"><circle r="13" fill="none" stroke="#1f7a4d" stroke-width="7"/><circle r="13" fill="none" stroke="#2e9e62" stroke-width="2" stroke-dasharray="3 5"/><circle cx="-9" cy="-9" r="2.2" fill="#d62839"/><circle cx="10" cy="-6" r="2.2" fill="#d62839"/><circle cx="-11" cy="6" r="2.2" fill="#ffc94a"/><circle cx="9" cy="9" r="2.2" fill="#d62839"/><path d="M0 12l-7 5 2-8zM0 12l7 5-2-8z" fill="#d62839"/><circle cy="12" r="2.6" fill="#b3202c"/></g></g>`}
  // ghirlanda di luci, ferma
@@ -1046,8 +1089,10 @@ function buildRoom(force){
   e.left=(X-wu/2)/10+'%';e.width=wu/10+'%';e.bottom=(H-Y)/H*100+'%';e.zIndex=200-Math.round(d*40);return d};
  place('lantern',atAz(-21.5,{inset:.3}),.2);
  place('fire',atAz(-12.5,{inset:.3}),.95);
+ if(CAM.on){const ok=quadSeen(-12.5,.3,.95);$('#fire').style.display=ok?'':'none';if(ok)quadOnWall($('#fire'),-12.5,.3,.95,220,240)}
  place('deer2',atAz(-21,{d:2.45}),.8);
  place('logs',atAz(46,{inset:.3}),.45);
+ if(CAM.on){const lg=$('#logs'),vb=lg.viewBox.baseVal,ok=quadSeen(46,.3,.45);lg.style.display=ok?'':'none';if(ok&&vb&&vb.width)quadOnWall(lg,46,.3,.45,vb.width,vb.height)}
  place('itree',atAz(19,{inset:.45}),1.0);
  place('deer1',atAz(-40,{d:2.2}),.7);
  {const sf=wallFrame(34,.4),ok=!CAM.on||(seen(sf.x-sf.tg[0]*.6,sf.z-sf.tg[1]*.6,9)&&seen(sf.x+sf.tg[0]*.6,sf.z+sf.tg[1]*.6,9));$('#sofa').style.display=ok?'':'none';if(ok)quadOnWall($('#sofa'),34,.4,1.1,280,150)}
@@ -1058,13 +1103,15 @@ function buildRoom(force){
  const TZ=-.62,TR=.45,TY=.45;
  const circ=(r,y)=>{const P=[];for(let a=0;a<360;a+=3)P.push([r*Math.cos(a*DEG),y,TZ+r*Math.sin(a*DEG)]);return polyPath(P)};
  const T=`<defs><linearGradient id="gTopV" x1="0" y1="${f1(yh+.4*f)}" x2="0" y2="${f1(yh+1.5*f)}" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#a0632f"/><stop offset="1" stop-color="#7a4520"/></linearGradient></defs>
-<path d="${circ(TR,TY-.06)}" fill="#4a2510"/><path d="${circ(TR,TY)}" fill="url(#gTopV)"/><path d="${circ(TR-.03,TY)}" fill="none" stroke="#c48a52" stroke-opacity=".5" stroke-width="2"/>
+${CAM.on?(()=>{const [xr]=camXZ(0,TZ),dirx=CAM.c,dirz=-CAM.s,lg=(w,y0,y1)=>polyPath([[-dirx*w,y0,TZ-dirz*w],[dirx*w,y0,TZ+dirz*w],[dirx*w,y1,TZ+dirz*w],[-dirx*w,y1,TZ-dirz*w]]);
+  const P=lg(.07,0,TY-.05),F=lg(.24,0,.04);return (F?`<path d="${F}" fill="#5a2e12"/>`:'')+(P?`<path d="${P}" fill="#6b3a18"/><path d="${lg(.025,0,TY-.05)}" fill="#8a5428" opacity=".6"/>`:'')})():''}<path d="${circ(TR,TY-.06)}" fill="#4a2510"/><path d="${circ(TR,TY)}" fill="url(#gTopV)"/><path d="${circ(TR-.03,TY)}" fill="none" stroke="#c48a52" stroke-opacity=".5" stroke-width="2"/>
 <path d="${circ(.37,TY)}" fill="#b3202c"/><path d="${circ(.345,TY)}" fill="none" stroke="#fff" stroke-opacity=".8" stroke-width="2" stroke-dasharray="7 6"/>`;
  const TZI=CAM.on?200-Math.round(Math.max(.3,camXZ(0,TZ)[1])*40)+1:300;
  for(const [id,pos] of [['mug1',[.27,TY,-.4]],['mug2',[-.29,TY,-.86]]]){const dd=place(id,pos,.125);$('#'+id).style.zIndex=CAM.on?TZI+2:330-Math.round(dd*20)}
  const tv=$('#tblv');tv.setAttribute('viewBox',`0 0 1000 ${f1(H)}`);tv.innerHTML=T;tv.style.zIndex=TZI;
  place('ball',[0,TY,-.42],.23);ball.style.zIndex=CAM.on?TZI+3:303;
  placeGifts();
+ for(const o of ROOM24){const ok=quadSeen(o.az,o.inset,o.w);o.el.style.display=ok?'':'none';if(ok)quadOnWall(o.el,o.az,o.inset,o.w,o.pw,o.ph,o.y0||0)}
  for(const [el,pos,w,zi] of EXTRA){const ok=!CAM.on||seen(pos[0],pos[2],1);el.style.display=ok?'':'none';if(ok){placeW(el,pos,w);if(zi)el.style.zIndex=CAM.on?TZI+zi:300+zi}}
 }
 {let t;addEventListener('resize',()=>{clearTimeout(t);t=setTimeout(buildRoom,150)})}
@@ -1234,9 +1281,9 @@ function watchDay(){if(PROVA)return;let gone=false;const re=()=>location.reload(
  document.addEventListener('visibilitychange',()=>{if(document.hidden)gone=true;else if(gone)re()});
  addEventListener('pageshow',e=>{if(e.persisted)re()})}
 // lo schiaccianoci cresce un pochino ogni giorno; il 24 diventa enorme (e dorme)
-function initNut(){const t=ST.t,k=t<20?1:t>24?1.55:{20:1.08,21:1.17,22:1.28,23:1.42,24:4.4}[t],cx=t===24?30:78,nut=$('#nut'),sh=$('#nutsh');
+function initNut(){const t=ST.t,big=t===24&&!PROVA,k=t<20?1:t>24?1.55:{20:1.08,21:1.17,22:1.28,23:1.42,24:big?4.4:1.42}[t],cx=big?30:78,nut=$('#nut'),sh=$('#nutsh');
  if(k>1){nut.setAttribute('transform',`translate(${cx} 247) scale(${k}) translate(-12 -55)`);sh.setAttribute('cx',cx);sh.setAttribute('rx',(14*Math.min(k,3.7)).toFixed(1));sh.setAttribute('ry',(2.5*Math.min(k,2)).toFixed(1))}
- if(t===24){$('#itree').style.overflow='visible';nut.classList.add('sleep')}}
+ if(big){$('#itree').style.overflow='visible';nut.classList.add('sleep')}}
 // regali accumulati sul tavolo: posizione (x,z) per ogni giorno
 const GPOS={20:[-.2,-.52],21:[.2,-.56],22:[-.05,-.78],23:[.21,-.87],24:[-.34,-.62]};
 var GIFTS={};
