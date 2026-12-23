@@ -1,5 +1,6 @@
 import bpy, bmesh, math, random
 from mathutils import Vector, Matrix, Euler
+from mathutils.bvhtree import BVHTree
 random.seed(7)
 PI=math.pi
 def srgb(h):
@@ -141,3 +142,81 @@ def blobby(name,elems,material,parent,res=.018,thresh=.6):
     return m
 def boolean(o,cutter,op='DIFFERENCE'):
     m=o.modifiers.new('bo','BOOLEAN');m.object=cutter;m.operation=op;m.solver='EXACT';bake(o);finish(o,True)
+def _joined(name,objs,parent):
+    inv=parent.matrix_world.inverted();bm=B()
+    for o in objs:
+        me=o.data.copy();M=inv@o.matrix_world;me.transform(M)
+        if M.determinant()<0:me.flip_normals()
+        bm.from_mesh(me);bpy.data.meshes.remove(me)
+    me=bpy.data.meshes.new(name);bm.to_mesh(me);bm.free()
+    o=bpy.data.objects.new(name,me);bpy.context.scene.collection.objects.link(o);o.parent=parent;return o
+def fuse(name,objs,parent,base=None,voxel=.006,smooth=8,target=9000,skin=.0025):
+    """un'unica superficie liscia (voxel remesh + levigatura) con il materiale base;
+    gli altri colori diventano strati sottili aderenti alla superficie, con bordi netti"""
+    bpy.context.view_layer.update()
+    groups={}
+    for o in objs:groups.setdefault(o.data.materials[0].name,[]).append(o)
+    if base is None:base=max(groups,key=lambda k:sum(len(o.data.polygons) for o in groups[k]))
+    o=_joined(name,objs,parent)
+    r=o.modifiers.new('r','REMESH');r.mode='VOXEL';r.voxel_size=voxel;r.adaptivity=0
+    sm=o.modifiers.new('s','SMOOTH');sm.factor=.9;sm.iterations=smooth
+    bake(o)
+    nt=len(o.data.polygons)*2
+    if nt>target:d=o.modifiers.new('d','DECIMATE');d.ratio=target/nt;bake(o)
+    o.data.materials.clear();o.data.materials.append(bpy.data.materials[base]);o.data.shade_smooth()
+    out=[o];inv=parent.matrix_world.inverted()
+    def part_sd(x):
+        # ogni pezzo viene prima "chiuso" con un remesh, così dentro/fuori è sempre affidabile
+        y=_joined('tmp',[x],parent);rm=y.modifiers.new('r','REMESH');rm.mode='VOXEL';rm.voxel_size=.003;bake(y)
+        t=B();t.from_mesh(y.data);bpy.data.objects.remove(y)
+        tree=BVHTree.FromBMesh(t);t.free()
+        def f(p):
+            h=tree.find_nearest(p)
+            if h[0] is None:return 9
+            return h[3]*(1 if (p-h[0]).dot(h[1])>=0 else -1)
+        return f
+    order=sorted([m for m in groups if m!=base],key=lambda m:sum(x.dimensions.x*x.dimensions.y*x.dimensions.z for x in groups[m]))
+    sd={m:[part_sd(x) for x in groups[m]] for m in order}
+    sh0=bpy.data.objects.new('sh0',o.data.copy());bpy.context.scene.collection.objects.link(sh0);sh0.parent=parent
+    so=sh0.modifiers.new('so','SOLIDIFY');so.thickness=skin;so.offset=1;bake(sh0)
+    bm0=B();bm0.from_mesh(sh0.data);bpy.data.objects.remove(sh0)
+    raw={m:[min(f(v.co) for f in sd[m])-.004 for v in bm0.verts] for m in order}
+    bm0.verts.ensure_lookup_table()
+    def smooth_vals(a):
+        for _ in range(2):a=[.5*a[v.index]+.5*sum(a[e.other_vert(v).index] for e in v.link_edges)/max(1,len(v.link_edges)) for v in bm0.verts]
+        return a
+    raw={m:smooth_vals(a) for m,a in raw.items()}
+    for k,m in enumerate(order):
+        # le zone dei colori più piccoli (guance, occhi...) hanno la precedenza: niente sovrapposizioni
+        vals=list(raw[m])
+        for m2 in order[:k]:vals=[max(a,-b) for a,b in zip(vals,raw[m2])]
+        bm=bm0.copy();bm.verts.ensure_lookup_table()
+        val={v:vals[i] for i,v in enumerate(bm.verts)}
+        nv=set()
+        for e in list(bm.edges):
+            a,b=e.verts;da,db=val[a],val[b]
+            if (da<0)!=(db<0):
+                t=da/(da-db);ne,v=bmesh.utils.edge_split(e,a,t);val[v]=0.;nv.add(v)
+        for f in list(bm.faces):
+            vs=[v for v in f.verts if v in nv]
+            if len(vs)==2:
+                try:bmesh.ops.connect_verts(bm,verts=vs)
+                except Exception:pass
+        bmesh.ops.delete(bm,geom=[f for f in bm.faces if sum(val[v] for v in f.verts)/len(f.verts)>1e-7],context='FACES')
+        seen=set()
+        for f in list(bm.faces):
+            if f in seen or not f.is_valid:continue
+            isl=[f];seen.add(f);i=0
+            while i<len(isl):
+                for e in isl[i].edges:
+                    for g in e.link_faces:
+                        if g not in seen:seen.add(g);isl.append(g)
+                i+=1
+            if len(isl)<40:bmesh.ops.delete(bm,geom=isl,context='FACES')
+        me=bpy.data.meshes.new(name+'_'+m);bm.to_mesh(me);bm.free()
+        if len(me.polygons)==0:bpy.data.meshes.remove(me);continue
+        me.materials.append(bpy.data.materials[m]);me.shade_smooth()
+        sh=bpy.data.objects.new(name+'_'+m,me);bpy.context.scene.collection.objects.link(sh);sh.parent=parent;out.append(sh)
+    bm0.free()
+    for x in objs:bpy.data.objects.remove(x)
+    return out

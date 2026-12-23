@@ -140,7 +140,8 @@ put('basket',BASKP,IN);blob(BASKP.x,BASKP.z,.26,.26,IN,.5);
 const giftC=[[0xd62839,0xffc94a],[0x1f7a4d,0xffffff],[0xf2a6c8,0xd62839],[0x4a7bd1,0xffd84a],[0x7b4fd6,0xffc94a]];
 const gift=(p,s,k,parent,ry=0)=>{const g=model('gift');g.position.copy(p);g.scale.setScalar(s);g.rotation.y=ry;g.traverse(o=>{if(o.isMesh){o.material=o.material.clone();if(o.material.name==='paper')o.material.color.setHex(giftC[k][0]);if(o.material.name==='ribbon')o.material.color.setHex(giftC[k][1])}});parent.add(g);return g};
 {const ry=Math.atan2(-TREEP.x,-TREEP.z);[[.35,-.05,.22],[.55,.25,.17],[.05,.5,.2],[-.32,.42,.15],[-.45,.05,.18]].forEach(([x,z,s],k)=>{const v=new THREE.Vector3(x,0,z).applyAxisAngle(new THREE.Vector3(0,1,0),ry);gift(TREEP.clone().add(v),s,k,IN,x*3)})}
-{const p=TREEP.clone().add(new THREE.Vector3(-.7,0,.15).applyAxisAngle(new THREE.Vector3(0,1,0),Math.atan2(-TREEP.x,-TREEP.z)));put('nutcracker',p,IN,null,1.1);blob(p.x,p.z,.14,.14,IN,.6)}
+const NUTP=TREEP.clone().add(new THREE.Vector3(-.7,0,.15).applyAxisAngle(new THREE.Vector3(0,1,0),Math.atan2(-TREEP.x,-TREEP.z)));
+const nut=put('nutcracker',NUTP,IN,null,1.1),nutShadow=blob(NUTP.x,NUTP.z,.14,.14,IN,.6);
 put('sofa',SOFAP,IN);blob(SOFAP.x,SOFAP.z,.7,.42,IN,.55,Math.atan2(-SOFAP.x,-SOFAP.z));
 rug(0,.5,1.05,.68,'#f1e8dc','#d8c9b5');
 const table=put('table',TBL,IN,0);blob(TBL.x,TBL.z,.6,.6,IN,.45);
@@ -149,12 +150,6 @@ let ball=null;ballset.traverse(o=>{if(o.isMesh&&o.name==='ball'){ball=o;o.materi
 glow(0xa07dff,.7,[0,TY+.19,-.2],table,.55);
 for(const [x,z,r] of [[.27,-.22,.4],[-.29,.24,2]]){const m=model('mug');m.position.set(x,TY,z);m.rotation.y=r;table.add(m)}
 gift(new THREE.Vector3(-.22,TY,-.05),.12,0,table,.4);gift(new THREE.Vector3(.18,TY,.14),.1,2,table,-.3);
-const note=new THREE.Group();note.position.set(.16,TY+.006,.3);note.rotation.y=.5;table.add(note);
-{const nt=canvasTex(256,190,(c,w,h)=>{c.fillStyle='#fffaf0';c.fillRect(0,0,w,h);c.strokeStyle='#9fb8d6';c.lineWidth=5;c.lineCap='round';for(let i=0;i<5;i++){c.beginPath();c.moveTo(30,40+i*28);c.lineTo(i===4?140:226,40+i*28);c.stroke()}c.fillStyle='#d62839';c.font='bold 30px Georgia';c.fillText('♥',200,170)});
- const g=new THREE.PlaneGeometry(.16,.12,6,4),p=g.attributes.position;for(let i=0;i<p.count;i++)p.setZ(i,.006*Math.sin(p.getX(i)*30));g.computeVertexNormals();
- const pm=mesh(g,std(0xffffff,{map:nt,roughness:.9,side:THREE.DoubleSide}),[0,.004,0],note);pm.rotation.x=-Math.PI/2;
- mesh(new THREE.BoxGeometry(.3,.2,.3),basic(0,{visible:false}),[0,.05,0],note)}
-const noteGlow=glow(0xfff2b0,.35,[0,.06,0],note,0);
 {const p=W(atAz(8,{y:1.38,inset:.1}));const w=model('window');w.position.copy(p);w.rotation.order='YXZ';w.rotation.y=Math.atan2(-p.x,-p.z);w.rotation.x=.42;IN.add(w);
  const n2=canvasTex(256,256,(c,w2)=>{const gr=c.createLinearGradient(0,0,0,w2);gr.addColorStop(0,'#0b1a44');gr.addColorStop(1,'#2a4a86');c.fillStyle=gr;c.beginPath();c.arc(128,128,124,0,7);c.fill();c.fillStyle='#fff';for(let i=0;i<30;i++){c.globalAlpha=Math.random();c.fillRect(Math.random()*w2,Math.random()*w2*.7,2,2)}c.globalAlpha=1;c.fillStyle='#ffe7a3';c.beginPath();c.arc(160,80,26,0,7);c.fill();c.fillStyle='#16264f';c.beginPath();c.arc(172,72,22,0,7);c.fill()});
  mesh(new THREE.CircleGeometry(.21,32),basic(0xffffff,{map:n2}),[0,0,-.015],w)}
@@ -217,10 +212,10 @@ cv.addEventListener('pointerup',endLook);
 cv.addEventListener('pointercancel',e=>{if(e.pointerId===look.id)look.id=null});
 cv.addEventListener('lostpointercapture',e=>{if(e.pointerId===look.id)look.id=null});
 const ray=new THREE.Raycaster();
-let mode='walk',noteOpen=()=>{},noteSeen=false;
+let mode='walk',carried=false,pick=()=>{};
 function tap(e){if(mode!=='inside')return;const v=new THREE.Vector2(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);ray.setFromCamera(v,cam);
- const h=ray.intersectObject(note,true);if(h.length&&h[0].distance<4.5)noteOpen()}
-cv.addEventListener('pointermove',e=>{if(mode!=='inside'||look.id!==null)return;const v=new THREE.Vector2(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);ray.setFromCamera(v,cam);cv.style.cursor=ray.intersectObject(note,true).length?'pointer':''});
+ const h=ray.intersectObject(nut,true);if(h.length&&h[0].distance<2.2)pick()}
+cv.addEventListener('pointermove',e=>{if(mode!=='inside'||look.id!==null)return;const v=new THREE.Vector2(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);ray.setFromCamera(v,cam);cv.style.cursor=!carried&&ray.intersectObject(nut,true).length?'pointer':''});
 
 const pos=new THREE.Vector3();let eye=1.3,tPath=0;
 const yawTo=d=>Math.atan2(-d.x,-d.z);
@@ -232,7 +227,27 @@ setView();
 let J=makeJoy(),last=performance.now(),T=0,fireBase=0;
 const ostacoli=[[TBL.x,TBL.z,.72],[TREEP.x,TREEP.z,.62],[SOFAP.x,SOFAP.z,.7],[FIREP.x,FIREP.z,.62],[DEER2.x,DEER2.z,.5],[DEER1.x,DEER1.z,.45],[BASKP.x,BASKP.z,.38]];
 {const xa=new THREE.Vector3(Math.cos(bed.rotation.y),0,-Math.sin(bed.rotation.y));for(const k of [-.75,-.35,.05,.45])ostacoli.push([BEDP.x+xa.x*k,BEDP.z+xa.z*k,.55])}
-let onDone=null;
+let onDone=null,onExit=null,near=false,pickBusy=false;
+// fumetto dello schiaccianoci, agganciato alla sua testa
+const bub=document.createElement('div');bub.id='nutbub';bub.setAttribute('role','status');
+Object.assign(bub.style,{position:'fixed',zIndex:150,left:0,top:0,display:'none',maxWidth:'min(70vw,300px)',padding:'10px 14px',background:'#fff',color:'#2b2257',borderRadius:'18px',font:"800 clamp(15px,4vw,19px)/1.25 Nunito,sans-serif",boxShadow:'0 6px 22px rgba(0,0,0,.35)',pointerEvents:'none',textAlign:'center',transform:'translate(-50%,calc(-100% - 14px))'});
+const bubTail=document.createElement('div');Object.assign(bubTail.style,{position:'absolute',left:'50%',bottom:'-9px',width:'18px',height:'18px',background:'#fff',transform:'translateX(-50%) rotate(45deg)',borderRadius:'3px'});
+const bubTxt=document.createElement('span');bub.append(bubTail,bubTxt);document.body.append(bub);
+Object.defineProperty(bub,'textContent',{get:()=>bubTxt.textContent,set:v=>{bubTxt.textContent=v}});
+const say=(t,ms)=>{bubTxt.textContent=t;bub.style.display='block';bub.animate([{opacity:0,scale:.85},{opacity:1,scale:1}],{duration:R?1:220,easing:'ease-out'});return ms?new Promise(ok=>setTimeout(()=>{bub.style.display='none';ok()},ms)):Promise.resolve()};
+const bubArr=document.createElement('b');bubArr.style.cssText='color:#c8202f;margin:0 4px';bub.prepend(bubArr);
+const placeBubble=()=>{if(bub.style.display==='none')return;const bw=bub.offsetWidth/2+8;
+ if(nut.parent===cam){bubArr.textContent='';bubTail.style.display='';bub.style.left=Math.max(bw,innerWidth*.3)+'px';bub.style.top=innerHeight*.6+'px';return}
+ const v=nut.getWorldPosition(new THREE.Vector3());v.y+=.9;const loc=cam.worldToLocal(v.clone());v.project(cam);
+ let x=(v.x+1)/2*innerWidth,y=(1-v.y)/2*innerHeight;
+ const off=loc.z>0||x<20||x>innerWidth-20||y<60||y>innerHeight-40;
+ bubArr.textContent=off?(loc.x<0?'◀':'▶'):'';bubTail.style.display=off?'none':'';
+ if(off){x=loc.x<0?bw:innerWidth-bw;y=innerHeight*.42}
+ bub.style.left=Math.max(bw,Math.min(innerWidth-bw,x))+'px';bub.style.top=Math.max(bub.offsetHeight+70,Math.min(innerHeight*.8,y))+'px';
+ if(bubArr.textContent==='◀')bub.prepend(bubArr);else if(bubArr.textContent)bub.append(bubArr)};
+const grab=document.createElement('button');grab.type='button';grab.textContent='Prendi lo schiaccianoci';
+Object.assign(grab.style,{position:'fixed',zIndex:151,left:'50%',bottom:'calc(max(16px,3vh) + 150px)',transform:'translateX(-50%)',display:'none',whiteSpace:'nowrap',padding:'12px 22px',border:'0',borderRadius:'999px',background:'#c8202f',color:'#fff',font:"800 17px Nunito,sans-serif",boxShadow:'0 4px 16px rgba(0,0,0,.35)',cursor:'pointer'});
+grab.onclick=()=>pick();document.body.append(grab);
 function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;T+=dt;
  if(snow.visible){const a=snowGeo.attributes.position.array;for(let i=0;i<SN;i++){a[i*3+1]-=snowV[i]*dt;a[i*3]+=Math.sin(T+i)*.08*dt;if(a[i*3+1]<0){a[i*3+1]=14;a[i*3]=pos.x+(Math.random()-.5)*40;a[i*3+2]=pos.z+(Math.random()-.5)*40}}snowGeo.attributes.position.needsUpdate=true}
  auroras.forEach((m,i)=>m.material.opacity=.4+.2*Math.sin(T*.4+i*2));
@@ -242,7 +257,7 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;T+=dt;
   if(blanket)blanket.scale.y=1+.03*Math.sin(T*1.7);
   for(const z of Zs){const ph=(T%3.2)/3.2,st=z.i*.12,u=Math.max(0,Math.min(1,(ph-st)/.5));
    z.s.position.set(z.base.x+u*.04,z.base.y+u*.05,z.base.z);z.s.material.opacity=ph<st?0:ph<st+.15?(ph-st)/.15:ph<.75?1:Math.max(0,1-(ph-.75)/.2)}
-  noteGlow.material.opacity=noteSeen?0:.35+.3*Math.sin(T*3)}
+}
  const sm=1-Math.exp(-dt*14);lookYaw+=(tYaw-lookYaw)*sm;lookPitch+=(tPitch-lookPitch)*sm;
  const [jx,jy]=J?J.get():[0,0];
  if(mode==='walk'){if(Math.abs(jy)>.12)tPath=Math.min(1,Math.max(0,tPath-jy*3.8*dt/PL));
@@ -253,9 +268,13 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;T+=dt;
    let nx=pos.x+(-Math.sin(y)*fw+Math.cos(y)*st)*sp,nz=pos.z+(-Math.cos(y)*fw-Math.sin(y)*st)*sp;
    for(let k=0;k<2;k++)for(const [ox,oz,r] of ostacoli){const dx=nx-ox,dz=nz-oz,d=Math.hypot(dx,dz);if(d<r&&d>0){nx=ox+dx/d*r;nz=oz+dz/d*r}}
    const rr=Math.hypot(nx,nz),RM=RD-.6;if(rr>RM){nx*=RM/rr;nz*=RM/rr}
-   pos.x=nx;pos.z=nz}}
+   pos.x=nx;pos.z=nz}
+  near=!carried&&Math.hypot(pos.x-NUTP.x,pos.z-NUTP.z)<1.45&&(()=>{const v=NUTP.clone();v.y=.5;v.project(cam);return v.z<1&&Math.abs(v.x)<.85&&Math.abs(v.y)<.9})();grab.style.display=near&&!pickBusy?'block':'none';
+  if(carried&&Math.hypot(pos.x,pos.z)>RD-.75&&Math.abs(angDiff(Math.atan2(pos.x,pos.z),aDoor))<.3&&onExit){const f=onExit;onExit=null;f()}}
+ if(carried&&nut.parent===cam)nut.position.y=-.47+.012*Math.sin(T*6)*(J&&Math.hypot(...J.get())>.12?1:0);
+ placeBubble();
  setView();renderer.render(scene,cam);requestAnimationFrame(frame)}
-window.__p24={get mode(){return mode},get t(){return tPath},get pos(){return pos},noteXY(){const v=note.getWorldPosition(new THREE.Vector3()).project(cam);return [(v.x+1)/2*innerWidth,(1-v.y)/2*innerHeight,v.z]},info(){return renderer.info.render}};
+window.__p24={get carried(){return carried},get nutW(){return nut.getWorldPosition(new THREE.Vector3())},exitP(){return Dw.clone().addScaledVector(n,-.65)},nutXY(){const v=nut.getWorldPosition(new THREE.Vector3());v.y+=.4;v.project(cam);return [(v.x+1)/2*innerWidth,(1-v.y)/2*innerHeight,v.z]},get bubble(){return bub.style.display!=='none'?bub.textContent:''},get mode(){return mode},get t(){return tPath},get pos(){return pos},info(){return renderer.info.render}};
 requestAnimationFrame(frame);
 
 await new Promise(r=>onDone=r);
@@ -276,8 +295,37 @@ const inside=W(atAz(-29,{inset:.95})),aimP=new THREE.Vector3(BEDP.x*.6,0,BEDP.z*
  await tween(R?1:1200,u=>{pos.lerpVectors(c,inside,u);eye=1.05;yaw=y0+angDiff(y1,y0)*u})}
 mode='inside';
 const tip=document.createElement('div');tip.id='seek';tip.style.fontSize='clamp(22px,6vw,36px)';Object.assign(tip.style,{whiteSpace:'normal',width:'min(84vw,640px)',textAlign:'center',top:'max(64px,4%)'});
-tip.textContent='Shhh... il pinguino stregone dorme. Sul tavolo c\'è un fogliettino!';document.body.append(tip);setTimeout(()=>tip.animate([{opacity:1},{opacity:0}],{duration:800,fill:'forwards'}).finished.then(()=>tip.remove()),5500);
+tip.textContent='Shhh... il pinguino stregone dorme.';document.body.append(tip);setTimeout(()=>tip.animate([{opacity:1},{opacity:0}],{duration:800,fill:'forwards'}).finished.then(()=>tip.remove()),3500);
 J=makeJoy();
 const hint=document.createElement('div');hint.id='lookhint';hint.textContent='Trascina il dito per guardarti intorno';document.body.append(hint);setTimeout(()=>hint.animate([{opacity:1},{opacity:0}],{duration:800,fill:'forwards'}).finished.then(()=>hint.remove()),6000);
-noteOpen=()=>{noteSeen=true;openNote()};
+// lo schiaccianoci chiama sottovoce
+let called=false;
+(async()=>{await new Promise(r=>setTimeout(r,R?1:1800));if(carried)return;await say('Ps... psss...',R?1:1600);if(carried)return;
+ await new Promise(r=>setTimeout(r,250));if(carried)return;await say('Ehi! Aiutami!',R?1:1500);if(carried)return;
+ await new Promise(r=>setTimeout(r,200));if(carried)return;say('Tirami fuori da qui! Il pinguino stregone mi ha intrappolato!');called=true})();
+await new Promise(ok=>{pick=()=>{if(carried||mode!=='inside')return;ok()}});
+pickBusy=true;grab.style.display='none';carried=true;bub.style.display='none';
+// lo prende in mano
+{const w0=nut.getWorldPosition(new THREE.Vector3());IN.remove(nut);nutShadow.visible=false;scene.add(nut);nut.position.copy(w0);
+ const q0=nut.quaternion.clone(),s0=nut.scale.x;
+ await tween(R?1:600,u=>{const tgt=cam.localToWorld(new THREE.Vector3(-.2,-.47,-.78));nut.position.lerpVectors(w0,tgt,u);nut.position.y+=Math.sin(u*Math.PI)*.25;nut.scale.setScalar(s0+(.5-s0)*u)});
+ scene.remove(nut);cam.add(nut);nut.position.set(-.2,-.47,-.78);nut.rotation.set(0,.35,0);nut.scale.setScalar(.5)}
+say('Grazie! Ora portami fuori... piano, senza svegliarlo!',R?1:3200);
+const t2=document.createElement('div');t2.id='lookhint';t2.textContent='Portalo fuori dall\'igloo';document.body.append(t2);
+await new Promise(ok=>onExit=ok);
+// esce dall'igloo
+mode='exit';J.remove();J=null;t2.remove();bub.style.display='none';
+{const a=pos.clone(),c=Dw.clone().addScaledVector(n,-.25),b=Dw.clone().addScaledVector(n,.9),y0=yaw+lookYaw,y1=yawTo(n);tYaw=lookYaw=0;
+ await tween(R?1:900,u=>{pos.lerpVectors(a,c,u);yaw=y0+angDiff(y1,y0)*u;tPitch=lookPitch*(1-u)});
+ await tween(R?1:1100,u=>{pos.lerpVectors(c,b,u);eye=1.05+.25*u;fireBase=1.8*(1-u);warm.intensity=.35*(1-u);hemi.color.lerpColors(new THREE.Color(0xf2f6ff),new THREE.Color(0xa9c2ff),u);hemi.groundColor.lerpColors(new THREE.Color(0xd6dde8),new THREE.Color(0xe8eef8),u);hemi.intensity=1.25-.45*u;moon.intensity=u;snow.visible=u>.3});
+ const e=stopP.clone().addScaledVector(n,.6);await tween(R?1:1000,u=>{pos.lerpVectors(b,e,u);hemi.intensity=.8+.5*u})}
+// lo appoggia sulla neve
+{cam.remove(nut);scene.add(nut);const g=pos.clone().addScaledVector(n,1.15);g.y=0;nut.scale.setScalar(1.1);nut.position.copy(g);nut.rotation.set(0,Math.atan2(-n.x,-n.z),0);
+ blob(g.x,g.z,.16,.16,null,.5);
+ await tween(R?1:500,u=>{tPitch=-.28*u});
+ for(let i=0;i<3&&!R;i++){await tween(180,u=>{nut.position.y=Math.sin(u*Math.PI)*.12})}}
+mode='done';
+await say('Sono libero! Grazie Asia!',R?1:3500);
+const fin=document.createElement('div');fin.id='seek';fin.textContent='Lo schiaccianoci è libero!';document.body.append(fin);
+fin.animate([{opacity:0},{opacity:1}],{duration:R?1:900,fill:'forwards'});
 }

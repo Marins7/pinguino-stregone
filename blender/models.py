@@ -39,24 +39,25 @@ def plank_tex(u,v):
     return tuple(c*g for c in base)
 DOORW=mat('doorWood','#ffffff',.7,img=image('doorTex',64,128,plank_tex))
 
-def penguin_head(P):
+def penguin_head(P,F=None):
+    F=F if F is not None else []
     """testa del pinguino stregone che dorme; faccia verso -Y, alto +Z"""
-    obj('pHead',sphere(.15,u=32,v=20,scale=(1,.95,1)),BLACK,P)
-    obj('pFace',sphere(.125,loc=(0,-.055,-.01),scale=(.95,.75,.9),u=32,v=20),WHITE,P)
+    F.append(obj('pHead',sphere(.15,u=32,v=20,scale=(1,.95,1)),BLACK,P))
+    F.append(obj('pFace',sphere(.13,loc=(0,-.075,-.02),scale=(.9,.6,.85),u=32,v=20),WHITE,P))
     # becco morbido
-    obj('pBeak',cyl(.035,.004,.09,16,loc=(0,-.17,-.03),rot=(PI/2,0,0)),ORANGE,P,sub=1)
+    F.append(obj('pBeak',cyl(.04,.006,.1,16,loc=(0,-.165,-.03),rot=(PI/2,0,0)),ORANGE,P,sub=1))
     for s in (-1,1):
-        tube('pEye%d'%s,[(s*.075,-.152,.02),(s*.05,-.162,.006),(s*.025,-.155,.02)],.0065,BLACK,P,res=8)
-        obj('pCheek%d'%s,sphere(.025,loc=(s*.075,-.14,-.04),scale=(1,.4,.7)),PINK,P)
+        tube('pEye%d'%s,[(s*.075,-.152,.006),(s*.05,-.162,.02),(s*.025,-.155,.006)],.0065,BLACK,P,res=8)
+        F.append(obj('pCheek%d'%s,sphere(.025,loc=(s*.075,-.135,-.04),scale=(1,.4,.7)),PINK,P))
     # barba bianca da stregone
-    obj('pBeard',sphere(.07,loc=(0,-.13,-.12),scale=(1,.6,1.4),u=20,v=14),WHITE,P,sub=1)
+    F.append(obj('pBeard',sphere(.055,loc=(0,-.12,-.1),scale=(1,.55,1.2),u=20,v=14),WHITE,P,sub=1))
     # cappello da mago piegato con stelle
-    H=empty('pHat',P,(0,.01,.11),(-.25,.3,0))
+    H=empty('pHat',P,(0,.04,.12),(.15,.3,0))
     hb=lathe([(0.15,0),(.145,.03),(.11,.1),(.075,.2),(.04,.3),(.015,.38),(0,.4)],32)
     def bend(o):
         m=o.modifiers.new('bd','SIMPLE_DEFORM');m.deform_method='BEND';m.angle=math.radians(-70);m.deform_axis='Y';m.origin=None
     obj('pHatCone',hb,HAT,H,mods=bend,sub=1)
-    obj('pHatBrim',torus(.15,.03,40,12),HATB,H,sub=1)
+    obj('pHatBrim',torus(.145,.018,40,10,scale=(1,1,.7)),HATB,H,sub=1)
     for i,(a,z) in enumerate([(-1.6,.07),(-2.4,.11),(-.8,.12),(-1.9,.16)]):
         r=.135-z*.26;st=prism(star_pts(.028,.012),.008);obj('pHatStar%d'%i,st,GOLD,H,loc=(math.cos(a)*r,math.sin(a)*r,z),rot=(PI/2-.3,0,a+PI/2),bevel=.002,bseg=1)
     # sciarpa
@@ -87,8 +88,8 @@ def build_bed():
         q=1-((x+.02)/.36)**2-(y/.22)**2
         return .53+.15*math.sqrt(q) if q>0 else 0
     def smax(a,b,k=35):return math.log(math.exp(k*a)+math.exp(k*b))/k
-    blobby('pBody',[('ELLIPSOID',(-.02,0,.53),.3,(1.15,.72,.5)),('BALL',(-.27,0,.6),.17),('BALL',(-.33,0,.63),.13)],BLACK,R)
-    blobby('pChest',[('ELLIPSOID',(-.25,0,.665),.13,(1,.95,.5))],WHITE,R)
+    pb=blobby('pBody',[('ELLIPSOID',(-.02,0,.53),.3,(1.15,.72,.5)),('BALL',(-.27,0,.6),.17),('BALL',(-.33,0,.63),.13)],BLACK,R)
+    pc=blobby('pChest',[('ELLIPSOID',(-.25,0,.665),.13,(1,.95,.5))],WHITE,R)
     # coperta: telo morbido che segue la forma del pinguino (e dei piedi)
     bm=B();nx,ny=40,26;x0,x1=-L/2+.4,L/2-.02;W2=Wd/2+.06;V=[]
     for i in range(nx+1):
@@ -114,17 +115,18 @@ def build_bed():
     for j in range(31):
         y=-(Wd/2-.03)+2*(Wd/2-.03)*j/30;base=.47
         pts.append((x0+.01,y,max(.25,smax(base,top(x0,y)+.04))))
-    tube('bedFold',pts,.03,SHEET,R,res=4)
+    obj('bedFold',cyl(.032,.032,Wd-.02,24,loc=(x0+.01,0,.49),rot=(PI/2,0,0)),SHEET,R,bevel=.025,bseg=4)
     # testa (stessa testa di prima, girata con la faccia in su e verso chi guarda)
-    f=Vector((.25,-.8,.55)).normalized();d=Vector((1,0,0))
-    Y=-f;Z=-d;X=Y.cross(Z)
+    f=Vector((.1,-.94,.34)).normalized();up=Vector((-.4,.25,1));up=(up-f*up.dot(f)).normalized()
+    Y=-f;Z=up;X=Y.cross(Z)
     M=Matrix((X,Y,Z)).transposed()
     P=empty('penguin',R,tuple(HC),tuple(M.to_euler()))
-    penguin_head(P)
+    F=[];penguin_head(P,F)
     # alette appoggiate sopra la coperta
     for s_ in (-1,1):
         x,y=x0+.06,s_*.15;z=smax(.455,top(x,y)+.03)+.03
-        obj('pWing%d'%s_,sphere(.07,scale=(1.3,.55,.3),u=24,v=14),BLACK,R,loc=(x,y,z),rot=(0,-.3,-s_*.25),sub=1)
+        F.append(obj('pWing%d'%s_,sphere(.07,scale=(1.3,.55,.3),u=24,v=14),BLACK,R,loc=(x,y,z),rot=(0,-.3,-s_*.25),sub=1))
+    fuse('penguinF',F+[pb,pc],R,base='pengBlack',voxel=.004,smooth=3,target=12000)
     # comodino con lampada
     N=empty('nightstand',R,(-L/2-.3,0,0))
     obj('nsBody',box(.32,.32,.42,loc=(0,0,.21)),WOOD,N,bevel=.02)
@@ -202,35 +204,36 @@ def deer(name,lying):
         for s_ in (-1,1):
             legs+=chain((s_*.12,-.2,by-.12),(s_*.115,-.2,.07),.085,.056,10)
             legs+=[('BALL',(s_*.12,.22,by-.06),.15)]+chain((s_*.12,.23,by-.14),(s_*.115,.23,.07),.085,.056,10)
-    blobby(name+'Body',body+legs,FUR,R)
-    blobby(name+'Belly',[('ELLIPSOID',(0,-.05,by-.11),.2,(.7,1.2,.55)),('ELLIPSOID',(0,-.27,by+.12),.12,(.8,.6,1.2))],FURL,R)
-    blobby(name+'Muzzle',[('ELLIPSOID',(0,-.49,by+.37),.12,(.9,1.1,.75))],FURL,R)
+    FF=[blobby(name+'Body',body+legs,FUR,R)]
+    FF.append(blobby(name+'Belly',[('ELLIPSOID',(0,-.05,by-.11),.2,(.7,1.2,.55)),('ELLIPSOID',(0,-.27,by+.12),.12,(.8,.6,1.2))],FURL,R))
+    FF.append(blobby(name+'Muzzle',[('ELLIPSOID',(0,-.49,by+.37),.12,(.9,1.1,.75))],FURL,R))
     obj(name+'Nose',sphere(.048),NOSE,R,loc=(0,-.585,by+.4))
     obj(name+'NoseHi',sphere(.012),WHITE,R,loc=(-.015,-.62,by+.42))
     for s in (-1,1):
-        obj(name+'EyeW',sphere(.045,scale=(1,.7,1.15)),WHITE,R,loc=(s*.07,-.455,by+.475))
+        FF.append(obj(name+'EyeW',sphere(.045,scale=(1,.7,1.15)),WHITE,R,loc=(s*.07,-.455,by+.475)))
         obj(name+'Eye',sphere(.028),EYE,R,loc=(s*.068,-.485,by+.475))
         obj(name+'EyeHi',sphere(.009),WHITE,R,loc=(s*.06,-.508,by+.49))
-        obj(name+'Brow',sphere(.03,scale=(1.2,.3,.25)),FURD,R,loc=(s*.07,-.46,by+.535),rot=(0,s*.2,0))
+        FF.append(obj(name+'Brow',sphere(.03,scale=(1.2,.3,.25)),FURD,R,loc=(s*.07,-.46,by+.535),rot=(0,s*.2,0)))
         E=empty('ear',R,(s*.14,-.32,by+.52),(0,s*1.0,s*-.2))
-        obj(name+'Ear',sphere(.07,scale=(.5,.22,1),u=20,v=12),FUR,E,sub=1)
-        obj(name+'EarIn',sphere(.05,scale=(.35,.1,.75),u=16,v=10),INEAR,E,loc=(0,-.012,0))
+        FF.append(obj(name+'Ear',sphere(.07,scale=(.5,.3,1),u=20,v=12),FUR,E,sub=1))
+        FF.append(obj(name+'EarIn',sphere(.05,scale=(.35,.12,.75),u=16,v=10),INEAR,E,loc=(0,-.016,0)))
         # corna morbide e curve, color nocciola
         b0=Vector((s*.06,-.3,by+.56))
         main=[b0,b0+Vector((s*.05,.0,.1)),b0+Vector((s*.11,.04,.18)),b0+Vector((s*.13,.1,.24))]
-        tube(name+'Ant',[tuple(p) for p in main],.02,FURT,R,res=8,taper=[1,.9,.75,.5])
-        p1=main[1];tube(name+'AntB',[tuple(p1),tuple(p1+Vector((s*-.01,-.04,.06))),tuple(p1+Vector((s*-.0,-.06,.11)))],.015,FURT,R,res=6,taper=[1,.8,.5])
-        p2=main[2];tube(name+'AntC',[tuple(p2),tuple(p2+Vector((s*.05,-.02,.04))),tuple(p2+Vector((s*.08,-.02,.08)))],.013,FURT,R,res=6,taper=[1,.8,.5])
-    obj(name+'Tail',sphere(.055,scale=(.9,.7,1)),FURL,R,loc=(0,.39,by+.12),sub=1)
+        FF.append(tube(name+'Ant',[tuple(p) for p in main],.02,FURT,R,res=8,taper=[1,.9,.75,.5]))
+        p1=main[1];FF.append(tube(name+'AntB',[tuple(p1),tuple(p1+Vector((s*-.01,-.04,.06))),tuple(p1+Vector((s*-.0,-.06,.11)))],.015,FURT,R,res=6,taper=[1,.8,.5]))
+        p2=main[2];FF.append(tube(name+'AntC',[tuple(p2),tuple(p2+Vector((s*.05,-.02,.04))),tuple(p2+Vector((s*.08,-.02,.08)))],.013,FURT,R,res=6,taper=[1,.8,.5]))
+    FF.append(obj(name+'Tail',sphere(.055,scale=(.9,.7,1)),FURL,R,loc=(0,.39,by+.12),sub=1))
     obj(name+'Collar',torus(.118,.024,36,10,loc=(0,-.275,by+.2),rot=(.33,0,0)),RED,R,sub=1)
     obj(name+'Bell',lathe([(0,0),(.035,.005),(.03,.03),(.015,.05),(0,.055)],16),BELL,R,loc=(0,-.39,by+.1),sub=1)
     if not lying:
         for s_ in (-1,1):
-            for y0 in (-.2,.23):obj(name+'Hoof',cyl(.062,.056,.07,20,loc=(s_*.115,y0,.035)),HOOF,R,bevel=.015)
+            for y0 in (-.2,.23):FF.append(obj(name+'Hoof',cyl(.062,.056,.07,20,loc=(s_*.115,y0,.035)),HOOF,R,bevel=.015))
     else:
         for s_ in (-1,1):
-            obj(name+'HoofF',cyl(.06,.055,.07,20,loc=(s_*.11,-.42,.055),rot=(PI/2,0,0)),HOOF,R,bevel=.015)
-            obj(name+'HoofH',cyl(.055,.05,.06,20,loc=(s_*.14,-.1,.055),rot=(PI/2,0,0)),HOOF,R,bevel=.015)
+            FF.append(obj(name+'HoofF',cyl(.06,.055,.07,20,loc=(s_*.11,-.42,.055),rot=(PI/2,0,0)),HOOF,R,bevel=.015))
+            FF.append(obj(name+'HoofH',cyl(.055,.05,.06,20,loc=(s_*.14,-.1,.055),rot=(PI/2,0,0)),HOOF,R,bevel=.015))
+    fuse(name+'F',FF,R,base=FUR.name,voxel=.006,smooth=6,target=14000)
 deer('deerStand',False);deer('deerLie',True)
 
 # ================== ALBERI ==================
@@ -329,28 +332,29 @@ build_table()
 
 # ================== SCHIACCIANOCI ==================
 def build_nut():
-    R=root('nutcracker')
+    R=root('nutcracker');N=[]
     for s in (-1,1):
-        obj('nLeg',lathe([(.04,0),(.04,.18)],16,loc=(s*.05,0,.04)),BLUE,R)
-        obj('nBoot',box(.08,.12,.06,loc=(s*.05,-.015,.03)),NUTBLK,R,bevel=.02,bseg=3)
-    obj('nBody',lathe([(.08,.2),(.1,.24),(.1,.38),(.085,.42)],24),RED,R,sub=1)
+        N.append(obj('nLeg',lathe([(0,0),(.04,0),(.04,.18),(0,.18)],16,loc=(s*.05,0,.04)),BLUE,R))
+        N.append(obj('nBoot',box(.08,.12,.06,loc=(s*.05,-.015,.03)),NUTBLK,R,bevel=.02,bseg=3))
+    N.append(obj('nBody',lathe([(0,.2),(.08,.2),(.1,.24),(.1,.38),(.085,.42),(0,.42)],24),RED,R,sub=1))
     obj('nBelt',cyl(.103,.103,.035,24,loc=(0,0,.235)),NUTBLK,R,bevel=.005)
     obj('nBuckle',box(.04,.01,.03,loc=(0,-.104,.235)),GOLD,R,bevel=.004)
     for z in (.29,.33,.37):obj('nBtn',sphere(.012),GOLD,R,loc=(0,-.1,z))
     for s in (-1,1):
-        obj('nArm',lathe([(.032,0),(.03,.16)],14,loc=(s*.12,0,.24),rot=(0,s*.12,0)),RED,R,sub=1)
+        N.append(obj('nArm',lathe([(0,0),(.032,0),(.03,.16),(0,.16)],14,loc=(s*.12,0,.24),rot=(0,s*.12,0)),RED,R,sub=1))
         obj('nCuff',torus(.03,.01,16,8,loc=(s*.13,0,.25)),GOLD,R)
-        obj('nHand',sphere(.03),WHITE,R,loc=(s*.135,0,.22))
-        obj('nEpau',sphere(.04,scale=(1,1,.5)),GOLD,R,loc=(s*.1,0,.41))
-    obj('nHead',sphere(.075,u=28,v=18),SKIN,R,loc=(0,0,.49))
-    obj('nMoust',sphere(.04,scale=(1.6,.6,.5)),WHITE,R,loc=(0,-.065,.47),sub=1)
-    obj('nBeard',sphere(.05,scale=(1.2,.6,1)),WHITE,R,loc=(0,-.04,.43),sub=1)
+        N.append(obj('nHand',sphere(.03),WHITE,R,loc=(s*.135,0,.22)))
+        N.append(obj('nEpau',sphere(.04,scale=(1,1,.5)),GOLD,R,loc=(s*.1,0,.41)))
+    N.append(obj('nHead',sphere(.075,u=28,v=18),SKIN,R,loc=(0,0,.49)))
+    N.append(obj('nMoust',sphere(.04,scale=(1.6,.6,.5)),WHITE,R,loc=(0,-.065,.47),sub=1))
+    N.append(obj('nBeard',sphere(.05,scale=(1.2,.6,1)),WHITE,R,loc=(0,-.04,.43),sub=1))
     for s in (-1,1):obj('nEye',sphere(.01),NUTBLK,R,loc=(s*.027,-.07,.505))
-    obj('nNose',sphere(.016),mat('nNose','#e89a8a',.5),R,loc=(0,-.077,.49))
-    obj('nHat',lathe([(.08,0),(.085,.16),(.0,.17)],28,loc=(0,0,.53)),NUTBLK,R,bevel=.006)
+    N.append(obj('nNose',sphere(.016),mat('nNose','#e89a8a',.5),R,loc=(0,-.077,.49)))
+    N.append(obj('nHat',lathe([(0,0),(.08,0),(.085,.16),(.0,.17)],28,loc=(0,0,.53)),NUTBLK,R,bevel=.006))
     obj('nHatBand',torus(.081,.01,28,8,loc=(0,0,.545)),GOLD,R)
-    obj('nPlume',sphere(.03,scale=(.7,.7,1.4)),RED,R,loc=(0,0,.72),sub=1)
+    N.append(obj('nPlume',sphere(.03,scale=(.7,.7,1.4)),RED,R,loc=(0,0,.72),sub=1))
     obj('nBadge',sphere(.022,scale=(1,.5,1)),GOLD,R,loc=(0,-.08,.6))
+    fuse('nutF',N,R,base='red',voxel=.004,smooth=4,target=12000)
 build_nut()
 
 # ================== LAMPIONE E LANTERNA ==================
