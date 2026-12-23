@@ -406,7 +406,7 @@ def tunnel_joint():
 tunnel_joint()
 
 # ================== IGLOO (cupola di blocchi) ==================
-RD,DH,CZ=2.2,2.1,-1.45
+RD,DH,CZ=2.7,2.25,-1.45
 def wallT(az,r):c=math.cos(az);return -CZ*c+math.sqrt(CZ*CZ*c*c-(CZ*CZ-r*r))
 a=-29*PI/180;t=wallT(a,RD);DX,DZ=t*math.sin(a),CZ+t*math.cos(a)   # coordinate vecchie
 # nel sito: mondo (x, y, -z_old); in Blender: (x, z_old... ) -> X=x, Y=z_old? (three z = -Blender y) => Blender y = -three z = z_old

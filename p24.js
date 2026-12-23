@@ -6,7 +6,7 @@ export async function start(K){
 const {makeJoy,creak,pengSVG,R,MUS}=K;
 const DEG=Math.PI/180;
 // stessa pianta dell'igloo degli altri giorni (vecchie coordinate: z verso il fondo)
-const RD=2.2,DH=2.1,CZ=-1.45;
+const RD=2.7,DH=2.25,CZ=-1.45;
 const domeR=y=>RD*Math.sqrt(Math.max(0,1-(y/DH)**2));
 const wallT=(az,r)=>{const c=Math.cos(az);return -CZ*c+Math.sqrt(CZ*CZ*c*c-(CZ*CZ-r*r))};
 const atAz=(azDeg,{inset=0,d=null,y=0}={})=>{const a=azDeg*DEG,t=d??wallT(a,domeR(y))-inset;return [t*Math.sin(a),y,CZ+t*Math.cos(a)]};
@@ -15,7 +15,7 @@ const W=p=>new THREE.Vector3(p[0],p[1],-p[2]);
 const atR=(p,r)=>{const v=W(p);v.y=0;return v.normalize().multiplyScalar(r)};
 
 // ---------- modelli ----------
-const gltf=await new GLTFLoader().loadAsync('./room24.glb?v=8');
+const gltf=await new GLTFLoader().loadAsync('./room24.glb?v=9');
 const LIB=gltf.scene;
 LIB.traverse(o=>{if(o.isMesh){const m=o.material;if(m&&m.map)m.map.anisotropy=4}});
 const model=(name)=>{const o=LIB.getObjectByName(name);if(!o)throw new Error('manca '+name);const c=o.clone(true);c.position.set(0,0,0);c.rotation.set(0,0,0);c.scale.set(1,1,1);return c};
@@ -80,7 +80,9 @@ const angDiff=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));
 scene.add(model('igloo'));
 blob(0,0,RD+1.4,RD+1.4,null,.35);
 const TL=1.0,TI=.5;
-const tunnel=model('tunnel');tunnel.position.copy(Dw).addScaledVector(n,-.15);tunnel.rotation.y=aDoor;scene.add(tunnel);
+const tunnel=model('tunnel');tunnel.position.copy(Dw).addScaledVector(n,-.29);tunnel.rotation.y=aDoor;scene.add(tunnel);
+// fascia di ghiaccio tra tunnel e cupola: chiude la fessura che si vedeva guardando in su
+{const b=mesh(new THREE.CylinderGeometry(.63,.63,.5,28,1,true,-Math.PI/2,Math.PI),std(0x9db4d6,{side:THREE.DoubleSide}),[0,.8,.2],tunnel);b.rotation.x=Math.PI/2;b.rotation.order='XYZ';b.scale.z=-1}
 const doorPivot=new THREE.Group();doorPivot.position.set(-TI+.02,0,TL+.17);tunnel.add(doorPivot);
 doorPivot.add(model('door'));
 tunnel.updateMatrixWorld();
@@ -134,9 +136,10 @@ const warm=new THREE.PointLight(0xfff0dc,0,8,1.2);warm.position.set(0,1.75,0);sc
 const fireL=new THREE.PointLight(0xff8a3a,0,5,1.4);scene.add(fireL);
 
 // posizioni (come negli altri giorni, un po' verso il centro perché la cupola ora ha spessore)
-const FIREP=atR(atAz(-12.5),1.62),TREEP=atR(atAz(19),1.3),SOFAP=atR(atAz(34),1.45),BASKP=atR(atAz(46),1.7);
-const DEER2=new THREE.Vector3(1.27,0,.32),DEER1=atR(atAz(-70),1.5),LANTP=atR(atAz(-21.5),1.8);
-const TBL=new THREE.Vector3(0,0,.62),TY=.45,BEDP=W([0,0,-1.55]);
+const PA=(g,r)=>new THREE.Vector3(Math.sin(g*DEG)*r,0,-Math.cos(g*DEG)*r); // angolo e distanza dal centro
+const FIREP=PA(-11,2.08),TREEP=PA(42,1.82),SOFAP=PA(75,1.97),BASKP=PA(101,2.33);
+const DEER2=new THREE.Vector3(1.38,0,.72),DEER1=PA(-98,1.95),LANTP=PA(-30,2.3);
+const TBL=new THREE.Vector3(0,0,.5),TY=.45,BEDP=W([0,0,-2.02]);
 const fire=put('fireplace',FIREP,IN);
 const flames=[];fire.traverse(o=>{if(o.isMesh&&o.name.startsWith('flame')){o.material=basic(o.material.color.clone(),{transparent:true,opacity:.92,blending:THREE.AdditiveBlending,depthWrite:false});flames.push(o)}});
 const fg=glow(0xff9a40,1.1,[0,.3,.3],fire,.9);
@@ -151,26 +154,26 @@ put('basket',BASKP,IN);blob(BASKP.x,BASKP.z,.26,.26,IN,.5);
 const giftC=[[0xd62839,0xffc94a],[0x1f7a4d,0xffffff],[0xf2a6c8,0xd62839],[0x4a7bd1,0xffd84a],[0x7b4fd6,0xffc94a]];
 const gift=(p,s,k,parent,ry=0)=>{const g=model('gift');g.position.copy(p);g.scale.setScalar(s);g.rotation.y=ry;g.traverse(o=>{if(o.isMesh){o.material=o.material.clone();if(o.material.name==='paper')o.material.color.setHex(giftC[k][0]);if(o.material.name==='ribbon')o.material.color.setHex(giftC[k][1])}});parent.add(g);return g};
 {const ry=Math.atan2(-TREEP.x,-TREEP.z);[[.35,-.05,.22],[.55,.25,.17],[.05,.5,.2],[-.32,.42,.15],[-.45,.05,.18]].forEach(([x,z,s],k)=>{const v=new THREE.Vector3(x,0,z).applyAxisAngle(new THREE.Vector3(0,1,0),ry);gift(TREEP.clone().add(v),s,k,IN,x*3)})}
-const NUTP=TREEP.clone().add(new THREE.Vector3(-.7,0,.15).applyAxisAngle(new THREE.Vector3(0,1,0),Math.atan2(-TREEP.x,-TREEP.z)));
+const NUTP=TREEP.clone().add(new THREE.Vector3(-.86,0,.12).applyAxisAngle(new THREE.Vector3(0,1,0),Math.atan2(-TREEP.x,-TREEP.z)));
 const nut=put('nutcracker',NUTP,IN,null,1.1),nutShadow=blob(NUTP.x,NUTP.z,.14,.14,IN,.6);
 put('sofa',SOFAP,IN);blob(SOFAP.x,SOFAP.z,.7,.42,IN,.55,Math.atan2(-SOFAP.x,-SOFAP.z));
-rug(0,.5,1.05,.68,'#f1e8dc','#d8c9b5');
-const table=put('table',TBL,IN,0);blob(TBL.x,TBL.z,.6,.6,IN,.45);
+rug(0,.45,1.12,.8,'#f1e8dc','#d8c9b5');
+const tavolo=put('table',TBL,IN,0);tavolo.scale.set(1.22,1,1.22);const table=new THREE.Group();table.position.copy(TBL);IN.add(table);blob(TBL.x,TBL.z,.6,.6,IN,.45);
 const ballset=model('ballset');ballset.position.set(0,TY,-.2);table.add(ballset);
 let ball=null;ballset.traverse(o=>{if(o.isMesh&&o.name==='ball'){ball=o;o.material=new THREE.MeshStandardMaterial({color:0x9b74ff,emissive:0x4a22d0,emissiveIntensity:.6,roughness:.05,metalness:.1,transparent:true,opacity:.9})}});
 glow(0xa07dff,.7,[0,TY+.19,-.2],table,.55);
-for(const [x,z,r] of [[.27,-.22,.4],[-.29,.24,2]]){const m=model('mug');m.position.set(x,TY,z);m.rotation.y=r;table.add(m)}
-gift(new THREE.Vector3(-.1,TY,.16),.12,0,table,.4);gift(new THREE.Vector3(.18,TY,.14),.1,2,table,-.3);
+for(const [x,z,r] of [[.38,-.16,.4],[-.36,.24,2]]){const m=model('mug');m.position.set(x,TY,z);m.rotation.y=r;table.add(m)}
+gift(new THREE.Vector3(-.06,TY,.27),.12,0,table,.4);gift(new THREE.Vector3(.26,TY,.22),.1,2,table,-.3);
 // tazza a forma di omino di pan di zenzero e bacchetta magica
-const tea=model('gingerMug');tea.position.set(-.29,TY,-.2);tea.rotation.y=-2.55;tea.scale.setScalar(1.1);table.add(tea);
+const tea=model('gingerMug');tea.position.set(-.37,TY,-.16);tea.rotation.y=-2.55;tea.scale.setScalar(1.1);table.add(tea);
 const teaLiq=[];tea.traverse(o=>{if(o.isMesh&&o.material.name==='tea')teaLiq.push(o)});
 const steam=[0,1,2].map(i=>{const g=glow(0xffffff,.08,[0,.2,0],tea,0);g.material.blending=THREE.NormalBlending;return g});
-const wand=model('wand');wand.position.set(-.09,TY+.014,-.37);wand.rotation.set(0,.12,-Math.PI/2);table.add(wand);
+const wand=model('wand');wand.position.set(-.06,TY+.014,-.44);wand.rotation.set(0,.12,-Math.PI/2);table.add(wand);
 const wandTip=wand.getObjectByName('tip'),wandGlow=glow(0xffe08a,.2,[0,0,0],wandTip,.25);
 {const p=W(atAz(8,{y:1.38,inset:.1}));const w=model('window');w.position.copy(p);w.rotation.order='YXZ';w.rotation.y=Math.atan2(-p.x,-p.z);w.rotation.x=.42;IN.add(w);
  const n2=canvasTex(256,256,(c,w2)=>{const gr=c.createLinearGradient(0,0,0,w2);gr.addColorStop(0,'#0b1a44');gr.addColorStop(1,'#2a4a86');c.fillStyle=gr;c.beginPath();c.arc(128,128,124,0,7);c.fill();c.fillStyle='#fff';for(let i=0;i<30;i++){c.globalAlpha=Math.random();c.fillRect(Math.random()*w2,Math.random()*w2*.7,2,2)}c.globalAlpha=1;c.fillStyle='#ffe7a3';c.beginPath();c.arc(160,80,26,0,7);c.fill();c.fillStyle='#16264f';c.beginPath();c.arc(172,72,22,0,7);c.fill()});
  mesh(new THREE.CircleGeometry(.21,32),basic(0xffffff,{map:n2}),[0,0,-.015],w)}
-{const m=model('mistletoe');m.position.set(0,1.72,-.1);IN.add(m)}
+{const m=model('mistletoe');m.position.set(0,1.87,-.1);IN.add(m)}
 const bulbs=[];
 {const y=1.62,r=domeR(y)-.05,C=[0xff4d5e,0x4ac8ff,0xffd84a,0x5fe08a],sag=a=>y-.07*Math.sin(a*15)**2,pts=[];
  for(let i=0;i<=160;i++){const a=i/160*Math.PI*2;pts.push(new THREE.Vector3(Math.sin(a)*r,sag(a),Math.cos(a)*r))}
@@ -226,7 +229,9 @@ const swing=(y,z,py,pz,a)=>{const dy=y-py,dz=z-pz,c=Math.cos(a),q=Math.sin(a);re
 const legF=(x,y,z)=>{const w=smooth(.35,.22,y);if(!w||z>.2)return [0,0,0];const fr=z>-.02,[dy,dz]=swing(y,z,.35,fr?.09:-.16,(fr?.75:-.75));return [0,dy*w,dz*w]};
 const nutArm=a=>(x,y,z)=>{const q0=Math.sign(x),ax=Math.abs(x),th=.104+.02*smooth(.345,.29,y),w=smooth(th-.005,th+.005,ax)*smooth(-.012,.03,(ax-.1)*.581-(y-.405)*.814);if(!w)return [0,0,0];const dx=ax-.1,dy=y-.405,c=Math.cos(a*w),q=Math.sin(a*w);return [q0*(dx*c-dy*q-dx),dx*q+dy*c-dy,0]};
 const nutLeg=(x,y,z)=>{const w=smooth(.225,.18,y);if(!w)return [0,0,0];const [dy,dz]=swing(y,z,.22,0,.6*Math.sign(x));return [0,dy*w,dz*w]};
-morph(nut,[nutArm(.76),nutLeg,nutArm(1.53),nutArm(2.3)]);
+// nella corsa le braccia oscillano avanti e indietro, alternate alle gambe
+const nutRun=(x,y,z)=>{const ax=Math.abs(x),th=.104+.02*smooth(.345,.29,y),w=smooth(th-.005,th+.005,ax)*smooth(-.012,.03,(ax-.1)*.581-(y-.405)*.814);if(!w)return [0,0,0];const [dy,dz]=swing(y,z,.405,0,-.75*Math.sign(x)*w);return [0,dy,dz]};
+morph(nut,[nutArm(.76),nutLeg,nutArm(1.53),nutArm(2.3),nutRun]);
 // braccia: 0 = giu', 1 = in alto; passa per pose intermedie vere, cosi' non si schiacciano
 const arms=k=>{const p=Math.max(0,Math.min(1,k))*3;infl(nut,0,Math.max(0,1-Math.abs(p-1)));infl(nut,2,Math.max(0,1-Math.abs(p-2)));infl(nut,3,Math.max(0,p-2))};
 const sl=model('sleigh');sl.visible=false;scene.add(sl);sl.rotation.order='YXZ';
@@ -288,13 +293,13 @@ const lookTo=(p,ms=600)=>{const a=yaw+lookYaw;yaw=a;tYaw=lookYaw=0;const d=p.clo
  return tween(ms,u=>{yaw=a+angDiff(b,a)*u;tPitch=lookPitch=p0+(p1-p0)*u})};
 
 let J=makeJoy(),last=performance.now(),T=0,fireBase=0;
-const ostacoli=[[TBL.x,TBL.z,.72],[TREEP.x,TREEP.z,.62],[SOFAP.x,SOFAP.z,.7],[FIREP.x,FIREP.z,.62],[DEER2.x,DEER2.z,.5],[DEER1.x,DEER1.z,.45],[BASKP.x,BASKP.z,.38],[NUTP.x,NUTP.z,.32]];
+const ostacoli=[[TBL.x,TBL.z,.83],[TREEP.x,TREEP.z,.62],[SOFAP.x,SOFAP.z,.7],[FIREP.x,FIREP.z,.62],[DEER2.x,DEER2.z,.5],[DEER1.x,DEER1.z,.45],[BASKP.x,BASKP.z,.38],[NUTP.x,NUTP.z,.32]];
 {const xa=new THREE.Vector3(Math.cos(bed.rotation.y),0,-Math.sin(bed.rotation.y));for(const k of [-.75,-.35,.05,.45])ostacoli.push([BEDP.x+xa.x*k,BEDP.z+xa.z*k,.55])}
 let onDone=null;
 
 // fumetto, agganciato a chi parla
 const bub=document.createElement('div');bub.id='nutbub';bub.setAttribute('role','status');
-Object.assign(bub.style,{position:'fixed',zIndex:150,left:0,top:0,display:'none',width:'max-content',maxWidth:'min(74vw,310px)',padding:'10px 14px',background:'#fff',color:'#2b2257',borderRadius:'18px',font:"800 clamp(15px,4vw,19px)/1.25 Nunito,sans-serif",boxShadow:'0 6px 22px rgba(0,0,0,.35)',pointerEvents:'none',textAlign:'center',transform:'translate(-50%,calc(-100% - 14px))'});
+Object.assign(bub.style,{position:'fixed',zIndex:150,left:0,top:0,display:'none',width:'max-content',maxWidth:'min(66vw,260px)',padding:'8px 12px',background:'#fff',color:'#2b2257',borderRadius:'18px',font:"700 clamp(13px,3.6vw,16px)/1.3 Nunito,sans-serif",boxShadow:'0 6px 22px rgba(0,0,0,.35)',pointerEvents:'none',textAlign:'center',transform:'translate(-50%,calc(-100% - 14px))'});
 const bubTail=document.createElement('div');Object.assign(bubTail.style,{position:'absolute',left:'50%',bottom:'-9px',width:'18px',height:'18px',background:'#fff',transform:'translateX(-50%) rotate(45deg)',borderRadius:'3px'});
 const bubTxt=document.createElement('span');bubTxt.style.position='relative';bub.append(bubTail,bubTxt);document.body.append(bub);
 let bubO=nut,bubH=.85,skip=null;
@@ -307,14 +312,16 @@ const placeBubble=()=>{if(bub.style.display==='none')return;const bw=bub.offsetW
  bub.style.left=L+'px';bub.style.top=Math.max(bub.offsetHeight+70,Math.min(innerHeight*.72,y))+'px'};
 // scritta in alto
 let tipEl=null;
-const tip=(t,ms=3800)=>{if(tipEl)tipEl.remove();const e=tipEl=document.createElement('div');e.id='seek';Object.assign(e.style,{fontSize:'clamp(21px,5.6vw,34px)',whiteSpace:'normal',width:'min(82vw,640px)',textAlign:'center',top:'max(64px,4%)',textShadow:'0 0 3px #1b1550,0 1px 3px #1b1550,0 2px 14px rgba(27,21,80,.95),0 0 26px rgba(27,21,80,.7)'});e.textContent=t;document.body.append(e);
+const tip=(t,ms=3800)=>{if(tipEl)tipEl.remove();const e=tipEl=document.createElement('div');e.id='seek';Object.assign(e.style,{fontSize:'clamp(17px,4.4vw,24px)',whiteSpace:'normal',width:'min(82vw,640px)',textAlign:'center',top:'max(64px,4%)',textShadow:'0 0 3px #1b1550,0 1px 3px #1b1550,0 2px 14px rgba(27,21,80,.95),0 0 26px rgba(27,21,80,.7)'});e.textContent=t;document.body.append(e);
  e.animate([{opacity:0},{opacity:1}],{duration:R?1:350});if(ms)setTimeout(()=>e.animate([{opacity:1},{opacity:0}],{duration:R?1:600,fill:'forwards'}).finished.then(()=>e.remove()),ms);return e};
 const grab=document.createElement('button');grab.type='button';grab.id='azione';
-Object.assign(grab.style,{position:'fixed',zIndex:151,left:'50%',bottom:'calc(max(16px,3vh) + 150px)',transform:'translateX(-50%)',display:'none',whiteSpace:'nowrap',padding:'12px 22px',border:'0',borderRadius:'999px',background:'#c8202f',color:'#fff',font:"800 17px Nunito,sans-serif",boxShadow:'0 4px 16px rgba(0,0,0,.35)',cursor:'pointer'});
+Object.assign(grab.style,{position:'fixed',zIndex:149,left:0,top:0,transform:'translate(-50%,-100%)',opacity:0,visibility:'hidden',transition:'opacity .25s',whiteSpace:'nowrap',padding:'12px 10px',border:'0',background:'none',color:'#fff',font:"700 13px/1 Nunito,sans-serif",letterSpacing:'.01em',textShadow:'0 0 3px #1b1550,0 1px 3px #1b1550,0 0 10px rgba(27,21,80,.9)',cursor:'pointer'});
+const etich=it=>{const l=it&&it.lab();if(!l){grab.style.opacity=0;grab.style.visibility='hidden';return}
+ if(grab.textContent!==l)grab.textContent=l;const v=wpos(it.o,it.top).project(cam),w=grab.offsetWidth/2+6;grab.style.left=Math.max(w,Math.min(innerWidth-w,(v.x+1)/2*innerWidth))+'px';grab.style.top=Math.max(142,Math.min(innerHeight*.74,(1-v.y)/2*innerHeight))+'px';grab.style.visibility='visible';grab.style.opacity=1};
 document.body.append(grab);
 
 // ---------- cose con cui si puo' interagire ----------
-let stage=0,busy=false,awake=false,held=false,target=null; // stage: 0 esplora, 1 cerca la bacchetta, 2 incantesimo
+let mosso=false,stage=0,busy=false,awake=false,held=false,target=null; // stage: 0 esplora, 1 cerca la bacchetta, 2 incantesimo
 const nod=async(d,sleep)=>{const y=d.rotation.y;for(let i=0;i<2;i++)await tween(420,u=>{const k=Math.sin(u*Math.PI);d.scale.set(1+.035*k,1-.05*k,1+.02*k);if(!sleep)d.rotation.y=y+.12*k*(i?-1:1);d.rotation.z=.05*k*(i?1:-1)});d.scale.setScalar(1);d.rotation.set(0,y,0)};
 const hearts=(o,h)=>{for(let i=0;i<6;i++)setTimeout(()=>{const s=new THREE.Sprite(new THREE.SpriteMaterial({map:heartT,transparent:true,depthWrite:false,opacity:0}));const b=wpos(o,h).add(rnd(.3));s.position.copy(b);scene.add(s);const z=.07+Math.random()*.05;
   tween(1300,(_,u)=>{s.position.set(b.x+Math.sin(u*7+i)*.05,b.y+u*.45,b.z);s.scale.setScalar(z*Math.min(1,u*5));s.material.opacity=Math.min(1,u*6)*(1-smooth(.6,1,u))}).then(()=>{scene.remove(s);s.material.dispose()})},R?0:i*130)};
@@ -344,12 +351,12 @@ const spell=async()=>{cut=true;stage=3;await lookTo(wpos(nut,.45),500);sfx.magic
  // torna a muoversi: si scuote, alza le braccia e saltella
  tween(900,u=>{magicL.intensity=3*(1-u)});const y0=nut.rotation.y;await tween(500,(_,u)=>{nut.rotation.z=.12*Math.sin(u*26)*(1-u)},x=>x);nut.rotation.z=0;
  const y1=nutLook();awake=true;
- for(let i=0;i<3;i++)await tween(330,(e,u)=>{nut.position.y=Math.sin(u*Math.PI)*.14;nut.rotation.y=y0+angDiff(y1,y0)*Math.min(1,(i+e)/2);arms(i===0?e:1);infl(nut,1,Math.sin(u*Math.PI*2)*.6)});
- nut.position.y=0;await say('Mi muovo! Mi muovo di nuovo! Grazie, Asia, mi hai salvato!');tween(400,u=>arms(1-u));await wake()};
+ for(let i=0;i<3;i++)await tween(330,(e,u)=>{nut.position.y=Math.sin(u*Math.PI)*.14;nut.rotation.y=y0+angDiff(y1,y0)*Math.min(1,(i+e)/2);arms(i===0?e:i===1?1:1-e);infl(nut,1,Math.sin(u*Math.PI*2)*.6)});
+ nut.position.y=0;arms(0);infl(nut,1,0);await say('Mi muovo! Mi muovo di nuovo! Grazie, Asia, mi hai salvato!');await wake()};
 
 // ---------- il pinguino si sveglia e si scappa ----------
 const pHead=new THREE.Object3D();pHead.position.set(-.31,.82,.02);pengM.add(pHead);
-const wake=async()=>{grab.style.display='none';if(J){J.remove();J=null}mode='cut';sfx.alarm();{const a=wand.position.clone();tween(600,u=>wand.position.set(a.x+.035*u,a.y-.075*u,a.z))}
+const wake=async()=>{etich(null);if(J){J.remove();J=null}mode='cut';sfx.alarm();{const a=wand.position.clone();tween(600,u=>wand.position.set(a.x+.035*u,a.y-.075*u,a.z))}
  // le rennette intanto sono corse fuori ad attaccarsi alla slitta
  for(const o of [deerA,deerB,deerAs,deerBs])o.visible=false;sl.visible=true;slShadow.material.opacity=.4;
  await lookTo(wpos(pHead,0),750);asleep=false;
@@ -365,22 +372,22 @@ const setOut=k=>{fireBase=1.8*(1-k);warm.intensity=.35*(1-k);hemi.color.lerpColo
 const outK=()=>smooth(-.25,.95,(pos.x-Dw.x)*n.x+(pos.z-Dw.z)*n.z);
 const V2=(x,z)=>new THREE.Vector3(x,0,z);
 const inside=W(atAz(-29,{inset:.95}));
-const run=async()=>{await lookTo(wpos(nut,.5),520);arms(.55);say('SCAPPA! Corri, la slitta ci aspetta fuori!',nut,.85,1700);await pause(1100);
+const run=async()=>{await lookTo(wpos(nut,.5),520);tween(900,(_,u)=>arms(.8*Math.sin(u*Math.PI)),x=>x).then(()=>arms(0));say('SCAPPA! Corri, la slitta ci aspetta fuori!',nut,.85,1700);await pause(1100);
  const gate=[inside.clone(),Dw.clone().addScaledVector(n,-.2),Dw.clone().addScaledVector(n,1.2)],up=slS.clone().addScaledVector(n,-1.35);
  // lo schiaccianoci corre davanti a passetti
  const nc=new THREE.CatmullRomCurve3([nut.position.clone(),V2(-.35,-.55),...gate,up.clone().addScaledVector(side,.55),slS.clone().addScaledVector(side,.75).addScaledVector(n,.3)],false,'centripetal');
- const nl=nc.getLength(),nt=nl/2.9*1000;let steps=0;
- const nr=tween(nt,(_,u)=>{const p=nc.getPointAt(u),t=nc.getTangentAt(Math.min(.999,u)),w=u*nl*3.4;nut.position.set(p.x,Math.abs(Math.sin(w*1.5))*.05,p.z);nut.rotation.y=Math.atan2(t.x,t.z);nut.rotation.z=.07*Math.sin(w*1.5);infl(nut,1,Math.sin(w*3));if((w/1.05|0)>steps){steps++;sfx.step()}},u=>u<.12?u*u/.12*.5+u*.0:u-.06+.06*smooth(.12,1,u));
+ const nl=nc.getLength(),nt=nl/2.9*1000;let steps=0;nutShadow.visible=false;
+ const nr=tween(nt,(_,u)=>{const p=nc.getPointAt(u),t=nc.getTangentAt(Math.min(.999,u)),w=u*nl*3.4;nut.position.set(p.x,Math.abs(Math.sin(w*1.5))*.05,p.z);nut.rotation.y=Math.atan2(t.x,t.z);nut.rotation.z=.07*Math.sin(w*1.5);infl(nut,1,Math.sin(w*3));infl(nut,4,Math.sin(w*3));if((w/1.05|0)>steps){steps++;sfx.step()}},u=>u<.12?u*u/.12*.5+u*.0:u-.06+.06*smooth(.12,1,u));
  // noi dietro, in un solo movimento
  await pause(550);
  const via=[pos.clone()];if(pos.z>.05)via.push(V2(pos.x>=0?.85:-.85,-.12));if(pos.x>-.2)via.push(V2(-.35,-.38));
  const cc=new THREE.CatmullRomCurve3([...via,...gate,up],false,'centripetal'),cl=cc.getLength(),y0=yaw+lookYaw,p0=lookPitch,e0=eye;yaw=y0;tYaw=lookYaw=0;
  await tween(cl/2.35*1000,(u,l)=>{const p=cc.getPointAt(u),t=cc.getTangentAt(Math.min(.999,u+.05*(1-u)));pos.set(p.x,0,p.z);const g=yawTo(t);yaw=y0+angDiff(g,y0)*smooth(0,.16,l);if(l>=.16)yaw=g;const k=outK();setOut(k);eye=e0+(1.3-e0)*k;tPitch=lookPitch=p0*(1-smooth(0,.3,l))+(-.1)*smooth(.5,.9,l)});
- await nr;infl(nut,1,0);nut.rotation.z=0;IN.visible=false;
+ await nr;infl(nut,1,0);infl(nut,4,0);nut.rotation.z=0;IN.visible=false;
  // porta chiusa alle spalle, si sale
  tween(500,u=>{doorPivot.rotation.y=-1.85*(1-u);doorLight.intensity=3*(1-u);doorGlow.material.opacity=.9*(1-u)});
  const n0=nut.position.clone(),q0=nut.rotation.y;sfx.bells();
- await tween(620,(u)=>{nut.position.lerpVectors(n0,sl.localToWorld(nutSeat.clone()),u);nut.position.y+=Math.sin(u*Math.PI)*.45;nut.rotation.y=q0+angDiff(slYaw+Math.PI-.2,q0)*u;arms(.55+.45*Math.sin(u*Math.PI))});
+ await tween(620,(u)=>{nut.position.lerpVectors(n0,sl.localToWorld(nutSeat.clone()),u);nut.position.y+=Math.sin(u*Math.PI)*.45;nut.rotation.y=q0+angDiff(slYaw+Math.PI-.2,q0)*u;arms(.6*Math.sin(u*Math.PI))});arms(0);
  sl.attach(nut);const c0=pos.clone(),ce=eye,s1=sl.localToWorld(seat.clone()),yy=yaw,gy=yawTo(n);
  await tween(1000,u=>{pos.lerpVectors(c0,s1,u);eye=ce+(s1.y-ce)*u+Math.sin(u*Math.PI)*.3;yaw=yy+angDiff(gy,yy)*u;tPitch=lookPitch=-.1*(1-u)});
  if(held){cam.remove(wand);held=false}
@@ -413,12 +420,12 @@ let skyStep=null,finito=false,hintEl=null;
 
 const head3=new THREE.Vector3();
 const items=[
- {id:'nut',o:nut,h:.45,r:1.75,lab:()=>stage<2?'Parla con lo schiaccianoci':stage===2?'Fai l\'incantesimo':null,act:()=>stage===2?spell():talk()},
- {id:'wand',o:wand,h:.13,r:1.5,lab:()=>stage===1?'Prendi la bacchetta':null,act:takeWand},
- {id:'tea',o:tea,h:.1,r:1.5,lab:()=>'Bevi la tisana',act:drink},
- {id:'deerA',o:deerA,h:.6,r:1.6,lab:()=>'Accarezza la rennetta',act:pet(deerA,false)},
- {id:'deerB',o:deerB,h:.22,r:1.6,lab:()=>'Accarezza la rennetta',act:pet(deerB,true)}];
-const act=async it=>{if(busy||mode!=='inside')return;busy=true;grab.style.display='none';if(tipEl)tipEl.remove();try{await it.act()}finally{busy=false}};
+ {id:'nut',o:nut,h:.45,top:.9,r:1.6,lab:()=>stage<2?'Parla':stage===2?'Incantesimo':null,act:()=>stage===2?spell():talk()},
+ {id:'wand',o:wand,h:.13,top:.27,r:1.5,lab:()=>stage===1?'Prendi':null,act:takeWand},
+ {id:'tea',o:tea,h:.1,top:.24,r:1.4,lab:()=>'Bevi',act:drink},
+ {id:'deerA',o:deerA,h:.6,top:1.12,r:1.45,lab:()=>'Accarezza',act:pet(deerA,false)},
+ {id:'deerB',o:deerB,h:.22,top:.55,r:1.5,lab:()=>'Accarezza',act:pet(deerB,true)}];
+const act=async it=>{if(busy||mode!=='inside')return;busy=true;etich(null);if(tipEl)tipEl.remove();try{await it.act()}finally{busy=false}};
 grab.onclick=()=>{if(target)act(target)};
 const ray=new THREE.Raycaster(),nv=new THREE.Vector2();
 const under=e=>{nv.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);ray.setFromCamera(nv,cam);const h=ray.intersectObjects(items.filter(i=>!(held&&i.o===wand)).map(i=>i.o),true)[0];if(!h)return null;let o=h.object;while(o&&!items.some(i=>i.o===o))o=o.parent;return items.find(i=>i.o===o)};
@@ -454,13 +461,13 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;T+=dt;
    for(let k=0;k<2;k++)for(const [ox,oz,r] of ostacoli){const dx=nx-ox,dz=nz-oz,d=Math.hypot(dx,dz);if(d<r&&d>0){nx=ox+dx/d*r;nz=oz+dz/d*r}}
    const rr=Math.hypot(nx,nz),RM=RD-.6;if(rr>RM){nx*=RM/rr;nz*=RM/rr}
    pos.x=nx;pos.z=nz}
-  target=busy?null:choose();const l=target&&target.lab();if(l&&grab.textContent!==l)grab.textContent=l;grab.style.display=l?'block':'none'}
+  if(!mosso&&Math.hypot(pos.x-inside.x,pos.z-inside.z)>.12)mosso=true;target=busy||!mosso?null:choose();etich(target)}
  if(skyStep)skyStep();
  stepSparks(dt);setView();cam.updateMatrixWorld();placeBubble();renderer.render(scene,cam);requestAnimationFrame(frame)}
 // aggancio per le prove
-window.__p24={get mode(){return mode},get stage(){return stage},get busy(){return busy},get finito(){return finito},get t(){return tPath},set t(v){tPath=v},get pos(){return pos},get bubble(){return bub.style.display!=='none'?bubTxt.textContent:''},get tip(){return tipEl&&tipEl.isConnected?tipEl.textContent:''},get button(){return grab.style.display!=='none'?grab.textContent:''},
+window.__p24={get mode(){return mode},get stage(){return stage},get busy(){return busy},get finito(){return finito},get t(){return tPath},set t(v){tPath=v},get pos(){return pos},get bubble(){return bub.style.display!=='none'?bubTxt.textContent:''},get tip(){return tipEl&&tipEl.isConnected?tipEl.textContent:''},get button(){return grab.style.visibility==='visible'?grab.textContent:''},
  face(id,d=1.05){const it=items.find(i=>i.id===id),p=wpos(it.o,it.h),r=Math.hypot(p.x,p.z)||1,q=id==='tea'||id==='wand'?V2(p.x-.35,p.z-.75):V2(p.x-p.x/r*d,p.z-p.z/r*d);pos.x=q.x;pos.z=q.z;setView();cam.updateMatrixWorld();const e=p.clone().sub(cam.position);yaw=yawTo(e);tYaw=lookYaw=0;tPitch=lookPitch=Math.atan2(e.y,Math.hypot(e.x,e.z))-pitch},
- xy(id){const it=items.find(i=>i.id===id),v=wpos(it.o,it.h).project(cam);return [(v.x+1)/2*innerWidth,(1-v.y)/2*innerHeight,v.z]},info(){return renderer.info.render},fuga(){cut=true;stage=3;busy=true;return wake()}};
+ xy(id){const it=items.find(i=>i.id===id),v=wpos(it.o,it.h).project(cam);return [(v.x+1)/2*innerWidth,(1-v.y)/2*innerHeight,v.z]},info(){return renderer.info.render},vista(d,p=0,g=0){mode='cut';pos.copy(Dw).addScaledVector(n,d);eye=1.15;yaw=yawTo(n.clone().negate())+g;tYaw=lookYaw=0;tPitch=lookPitch=p},fuga(){cut=true;stage=3;busy=true;return wake()}};
 // prima si prepara tutto (anche l'interno), poi si apre la visuale: niente scatti entrando
 IN.visible=true;sl.visible=true;try{await renderer.compileAsync(scene,cam)}catch(e){}renderer.render(scene,cam);IN.visible=false;sl.visible=false;
 last=performance.now();requestAnimationFrame(frame);setTimeout(()=>Promise.resolve(K.pronto&&K.pronto()).then(cerca),120);
@@ -478,7 +485,7 @@ await pause(800);mode='enter';
 {const c=new THREE.CatmullRomCurve3([pos.clone(),Dw.clone().addScaledVector(n,1.1),Dw.clone().addScaledVector(n,-.2),inside],false,'centripetal'),y0=yaw,y1=yawTo(aimP.clone().sub(inside));
  await tween(2700,u=>{const p=c.getPointAt(u);pos.set(p.x,0,p.z);const k=outK();setOut(k);doorGlow.material.opacity=.9*k;eye=1.05+.25*k;yaw=y0+angDiff(y1,y0)*smooth(.62,1,u)})}
 await door;mode='inside';
-J=makeJoy();tip('Shhh... il pinguino stregone dorme',3400);
-hintEl=document.createElement('div');hintEl.id='lookhint';hintEl.textContent='Trascina il dito per guardarti intorno';hintEl.style.bottom='calc(max(16px,3vh) + 205px)';document.body.append(hintEl);setTimeout(()=>hintEl.animate([{opacity:1},{opacity:0}],{duration:800,fill:'forwards'}).finished.then(()=>hintEl.remove()),5000);
+J=makeJoy();{const h=document.querySelector('#joyhint');if(h)h.style.display='none'}tip('Shhh... il pinguino stregone dorme',3400);
+hintEl=document.createElement('div');hintEl.id='lookhint';hintEl.textContent='Trascina il dito per guardarti intorno';hintEl.style.fontSize='13px';document.body.append(hintEl);setTimeout(()=>hintEl.animate([{opacity:1},{opacity:0}],{duration:800,fill:'forwards'}).finished.then(()=>hintEl.remove()),5000);
 setTimeout(()=>{if(stage===0&&!busy&&mode==='inside')tip('Tocca le rennette, la tisana... e lo schiaccianoci',4200)},6500);
 }
