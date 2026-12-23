@@ -271,19 +271,23 @@ const cerca=()=>setTimeout(()=>{if(mode==='walk')lab.animate([{opacity:0,transfo
 
 // visuale col dito: morbida, un'intera larghezza dello schermo gira di circa 100°
 let mode='walk',yaw=0,pitch=-.05,lookYaw=0,lookPitch=0,tYaw=0,tPitch=0,cut=false;
-const look={id:null,x:0,y:0,moved:0,t:0};
+const look={id:null,x:0,y:0,moved:0,t:-9,v:0};
+// levetta filtrata: parte e si ferma in modo morbido (sx,sy) e gira la visuale con un'accelerazione graduale (giro)
+let sx=0,sy=0,giro=0;
+const curva=v=>{const a=Math.max(0,Math.abs(v)-.1)/.9;return Math.sign(v)*Math.pow(Math.min(1,a),1.2)};
 cv.style.touchAction='none';
-cv.addEventListener('pointerdown',e=>{look.id=e.pointerId;look.x=e.clientX;look.y=e.clientY;look.moved=0;try{cv.setPointerCapture(e.pointerId)}catch(_){}});
+cv.addEventListener('pointerdown',e=>{look.id=e.pointerId;look.x=e.clientX;look.y=e.clientY;look.moved=0;look.v=0;look.ts=e.timeStamp;try{cv.setPointerCapture(e.pointerId)}catch(_){}});
 cv.addEventListener('pointermove',e=>{if(e.pointerId!==look.id)return;const dx=e.clientX-look.x,dy=e.clientY-look.y;look.x=e.clientX;look.y=e.clientY;look.moved+=Math.abs(dx)+Math.abs(dy);if(cut)return;
- const k=1.75/Math.max(320,Math.min(innerWidth,900));tYaw+=dx*k;tPitch=Math.max(-.6,Math.min(.5,tPitch+dy*k*.8))});
-const endLook=e=>{if(e.pointerId!==look.id)return;look.id=null;if(look.moved<10)tap(e)};
+ // come nei giochi: lo sguardo va dove va il dito
+ const k=2.1/Math.max(320,Math.min(innerWidth,900));tYaw-=dx*k;tPitch=Math.max(-.6,Math.min(.5,tPitch-dy*k*.7));look.t=performance.now();
+ const dtm=Math.max(8,e.timeStamp-(look.ts||0));look.ts=e.timeStamp;look.v=look.v*.6+(-dx*k/dtm*1000)*.4});
+const endLook=e=>{if(e.pointerId!==look.id)return;look.id=null;if(look.moved<10||e.timeStamp-(look.ts||0)>70)look.v=0;look.v=Math.max(-3.5,Math.min(3.5,look.v));if(look.moved<10)tap(e)};
 cv.addEventListener('pointerup',endLook);
 cv.addEventListener('pointercancel',e=>{if(e.pointerId===look.id)look.id=null});
 cv.addEventListener('lostpointercapture',e=>{if(e.pointerId===look.id)look.id=null});
 
 const pos=new THREE.Vector3();let eye=1.3,tPath=0;
 const yawTo=d=>Math.atan2(-d.x,-d.z);
-// trascinando il dito la scena segue il dito (come girare la testa nella direzione opposta)
 const setView=()=>{if(mode==='sky')return;cam.position.set(pos.x,eye,pos.z);cam.rotation.order='YXZ';cam.rotation.set(pitch+lookPitch,yaw+lookYaw,0)};
 {const p=curve.getPointAt(0);pos.copy(p);yaw=yawTo(curve.getTangentAt(0))}
 setView();
@@ -487,13 +491,23 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;T+=dt;
    z.s.position.set(z.base.x+u*.04,z.base.y+u*.05,z.base.z);z.s.material.opacity=!asleep||ph<st?0:ph<st+.15?(ph-st)/.15:ph<.75?1:Math.max(0,1-(ph-.75)/.2)}
  }
  if(sl.visible)team.forEach((d,i)=>{const w=T*(gallop?9:1.5)+i*.7;d.position.y=gallop*.05*Math.abs(Math.sin(w));d.rotation.x=gallop*.05*Math.sin(w);infl(d,0,gallop*Math.sin(w))});
- const sm=1-Math.exp(-dt*14);lookYaw+=(tYaw-lookYaw)*sm;lookPitch+=(tPitch-lookPitch)*sm;
- const [jx,jy]=J?J.get():[0,0];
+ const [rx,ry]=J&&!cut?J.get():[0,0];
+ {const f=(a,b)=>a+(b-a)*(1-Math.exp(-dt*(Math.abs(b)>Math.abs(a)?9:14)));sx=f(sx,rx);sy=f(sy,ry);if(Math.abs(sx)<.004)sx=0;if(Math.abs(sy)<.004)sy=0}
+ const jx=sx,jy=sy,libero=(mode==='inside'||mode==='walk')&&!cut;
+ if(libero){
+  // la levetta di lato gira la visuale: piano se si sta camminando dritti, piu' in fretta da fermi
+  const vai=Math.abs(jy);giro+=(curva(jx)*(mode==='walk'?1.3:2.15-.55*Math.min(1,vai))-giro)*(1-Math.exp(-dt*10));tYaw-=giro*dt;
+  // piccolo slancio quando si lascia il dito
+  if(look.id===null&&Math.abs(look.v)>.02){tYaw+=look.v*dt;look.v*=Math.exp(-dt*7)}
+  // camminando la testa torna dritta da sola, se non si sta guardando col dito
+  if(look.id===null&&Math.hypot(jx,jy)>.3&&now-look.t>900){const c=1-Math.exp(-dt*1.6);tPitch+=(-.04-tPitch)*c;if(mode==='walk'&&Math.abs(jx)<.25)tYaw-=tYaw*c}
+  if(mode==='walk')tYaw=Math.max(-1.9,Math.min(1.9,tYaw))}
+ else giro=look.v=0;
+ const sm=1-Math.exp(-dt*18);lookYaw+=(tYaw-lookYaw)*sm;lookPitch+=(tPitch-lookPitch)*sm;
  if(mode==='walk'){if(Math.abs(jy)>.12)tPath=Math.min(1,Math.max(0,tPath-jy*3.8*dt/PL));
   const p=curve.getPointAt(tPath);pos.set(p.x,0,p.z);yaw+=angDiff(yawTo(curve.getTangentAt(Math.min(.999,tPath))),yaw)*Math.min(1,dt*4);
-  if(Math.abs(jx)>.2)tYaw-=jx*1.4*dt;
   if(tPath>=1&&onDone){const f=onDone;onDone=null;f()}}
- else if(mode==='inside'&&!cut){const mag=Math.hypot(jx,jy);if(mag>.12){const fw=-jy,st=jx,sp=1.8*dt,y=yaw+lookYaw;
+ else if(mode==='inside'&&!cut){const mag=Math.hypot(jx,jy);if(mag>.12){const fw=-jy*(jy>0?.75:1),st=jx*.35,sp=1.75*dt,y=yaw+lookYaw;
    let nx=pos.x+(-Math.sin(y)*fw+Math.cos(y)*st)*sp,nz=pos.z+(-Math.cos(y)*fw-Math.sin(y)*st)*sp;
    for(let k=0;k<2;k++)for(const [ox,oz,r] of ostacoli){const dx=nx-ox,dz=nz-oz,d=Math.hypot(dx,dz);if(d<r&&d>0){nx=ox+dx/d*r;nz=oz+dz/d*r}}
    const rr=Math.hypot(nx,nz),RM=RD-.6;if(rr>RM){nx*=RM/rr;nz*=RM/rr}
@@ -503,7 +517,7 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;T+=dt;
  stepSparks(dt);setView();cam.updateMatrixWorld();placeBubble();renderer.render(scene,cam);requestAnimationFrame(frame)}
 // aggancio per le prove
 window.__p24={get mode(){return mode},get stage(){return stage},get busy(){return busy},get finito(){return finito},get musica(){return MUS&&MUS.cur&&MUS.cur.name},get t(){return tPath},set t(v){tPath=v},get pos(){return pos},get bubble(){return bub.style.display!=='none'?bubTxt.textContent:''},get tip(){return tipEl&&tipEl.isConnected?tipEl.textContent:''},get button(){return grab.style.visibility==='visible'?grab.textContent:''},
- get giro(){return giroP},face(id,d=1.05){const it=items.find(i=>i.id===id),p=wpos(it.a||it.o,it.h),r=Math.hypot(p.x,p.z)||1,q=id==='tea'||id==='wand'?V2(p.x-.35,p.z-.75):V2(p.x-p.x/r*d,p.z-p.z/r*d);pos.x=q.x;pos.z=q.z;setView();cam.updateMatrixWorld();const e=p.clone().sub(cam.position);yaw=yawTo(e);tYaw=lookYaw=0;tPitch=lookPitch=Math.atan2(e.y,Math.hypot(e.x,e.z))-pitch},
+ get giro(){return giroP},get yaw(){return yaw+lookYaw},get lp(){return lookPitch},face(id,d=1.05){const it=items.find(i=>i.id===id),p=wpos(it.a||it.o,it.h),r=Math.hypot(p.x,p.z)||1,q=id==='tea'||id==='wand'?V2(p.x-.35,p.z-.75):V2(p.x-p.x/r*d,p.z-p.z/r*d);pos.x=q.x;pos.z=q.z;setView();cam.updateMatrixWorld();const e=p.clone().sub(cam.position);yaw=yawTo(e);tYaw=lookYaw=0;tPitch=lookPitch=Math.atan2(e.y,Math.hypot(e.x,e.z))-pitch},
  xy(id){const it=items.find(i=>i.id===id),v=wpos(it.a||it.o,it.h).project(cam);return [(v.x+1)/2*innerWidth,(1-v.y)/2*innerHeight,v.z]},info(){return renderer.info.render},vista(d,p=0,g=0){mode='cut';pos.copy(Dw).addScaledVector(n,d);eye=1.15;yaw=yawTo(n.clone().negate())+g;tYaw=lookYaw=0;tPitch=lookPitch=p},fuga(){cut=true;stage=3;busy=true;return wake()},luna(){cut=true;stage=3;busy=true;if(J){J.remove();J=null}IN.visible=false;sl.visible=true;sl.attach(nut);nut.position.copy(nutSeat);nut.rotation.set(0,0,0);setOut(1);presto=true;return fly()}};
 // prima si prepara tutto (anche l'interno), poi si apre la visuale: niente scatti entrando
 IN.visible=true;sl.visible=true;try{await renderer.compileAsync(scene,cam)}catch(e){}renderer.render(scene,cam);IN.visible=false;sl.visible=false;
