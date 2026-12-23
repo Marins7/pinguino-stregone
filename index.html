@@ -192,6 +192,18 @@ h2{font:700 clamp(36px,8vw,52px)/1.05 'Mountains of Christmas',Georgia,serif;mar
 #nap .glow{animation:glow 2.8s ease-in-out infinite alternate}
 @keyframes glow{to{opacity:.55}}
 @media(prefers-reduced-motion:reduce){#nap .zz,#nap .breath,#nap .glow{animation:none}#nap .zz{opacity:1}}
+/* 24 (prova): cerca il pinguino */
+#steps{position:absolute;inset:0;width:100%;height:100%;z-index:66;pointer-events:none;overflow:visible}
+#seek{position:fixed;left:50%;top:max(14px,3%);transform:translateX(-50%);z-index:150;font:700 clamp(30px,8vw,48px)/1.1 'Mountains of Christmas',Georgia,serif;color:#fff;text-shadow:0 0 18px rgba(170,150,255,.9),0 2px 8px rgba(0,0,0,.5);white-space:nowrap;pointer-events:none}
+#joy{position:fixed;right:max(16px,4vw);bottom:max(16px,3vh);width:116px;height:116px;border-radius:50%;z-index:150;touch-action:none;background:radial-gradient(circle,rgba(255,255,255,.18),rgba(255,255,255,.06));border:2px solid rgba(255,255,255,.45);box-shadow:0 8px 24px rgba(0,0,0,.35);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);cursor:grab}
+#joy i{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#d9e6ff 55%,#9fb4e6);box-shadow:0 4px 12px rgba(0,0,0,.35);pointer-events:none}
+#joy b{position:absolute;inset:6px;pointer-events:none;color:rgba(255,255,255,.7);font:800 12px/1 Nunito,sans-serif}
+#joy b span{position:absolute}
+#joyhint{position:fixed;right:calc(max(16px,4vw) + 124px);bottom:calc(max(16px,3vh) + 30px);z-index:150;width:130px;text-align:right;font-weight:800;font-size:14px;color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.6);pointer-events:none}
+#note{position:absolute;cursor:pointer;filter:drop-shadow(0 3px 4px rgba(0,0,0,.35))}
+#noteo{position:fixed;inset:0;z-index:400;display:grid;place-items:center;background:rgba(10,8,30,.55);padding:20px}
+#noteo .paper{position:relative;width:min(86vw,380px);padding:34px 28px 30px;background:#fffaf0;border-radius:6px;box-shadow:0 20px 50px rgba(0,0,0,.5);transform:rotate(-2deg);color:#3a2a1a;font:700 clamp(22px,6vw,28px)/1.35 'Mountains of Christmas',Georgia,serif;text-align:center;background-image:repeating-linear-gradient(transparent 0 37px,#cfe0f0 37px 38px)}
+#noteo .paper small{display:block;margin-top:18px;font:600 13px Nunito,sans-serif;opacity:.6}
 .q24 p{margin:0 0 14px;font:700 clamp(26px,7vw,36px)/1.1 'Mountains of Christmas',Georgia,serif;color:#fff;text-shadow:0 0 16px rgba(170,150,255,.75),0 2px 8px rgba(0,0,0,.4)}
 .q24 .cbtns{flex-direction:row}
 .q24 form{display:grid;gap:12px}
@@ -675,6 +687,72 @@ const peng=(scarf,hero,cardId,plain)=>{
   </g>
   <ellipse cx="88" cy="52" rx="9" ry="23" fill="#1b2230" transform="rotate(40 88 52)"/>`:''}
  </g>`};
+// ===== 24 dicembre (prova): niente pinguino, solo impronte verso le montagne =====
+function footprints(){
+ const sv=document.createElementNS('http://www.w3.org/2000/svg','svg');sv.id='steps';sv.setAttribute('aria-hidden','true');
+ const S=scene.getBoundingClientRect(),d=door.getBoundingClientRect(),W=S.width,H=S.height;
+ sv.setAttribute('viewBox',`0 0 ${W} ${H}`);
+ const P0=[d.left+d.width*.5-S.left,d.bottom-S.top+d.height*.05],P2=[W*.36,H*.665],P1=[W*.62,H*.86];
+ const bz=(t,k)=>(1-t)*(1-t)*P0[k]+2*(1-t)*t*P1[k]+t*t*P2[k];
+ const N=30,base=Math.max(10,d.height*.36);let out='';
+ for(let i=0;i<N;i++){const t=i/(N-1),x=bz(t,0),y=bz(t,1),dx=bz(Math.min(1,t+.01),0)-x,dy=bz(Math.min(1,t+.01),1)-y,a=Math.atan2(dy,dx)*180/Math.PI+90;
+  const sc=base*(1-t*.8)/12,side=i%2?1:-1,ox=-dy/Math.hypot(dx,dy)*side*5*sc,oy=dx/Math.hypot(dx,dy)*side*5*sc*.45;
+  out+=`<g transform="translate(${(x+ox).toFixed(1)} ${(y+oy).toFixed(1)}) scale(${sc.toFixed(3)},${(sc*.55).toFixed(3)}) rotate(${a.toFixed(1)})" opacity="${(.75-t*.35).toFixed(2)}"><path d="M0 4L-5 -6M0 4L0 -8M0 4L5 -6" stroke="#6f8db3" stroke-width="2.6" stroke-linecap="round" fill="none"/><ellipse cx="0" cy="4" rx="2.4" ry="2" fill="#6f8db3"/></g>`}
+ sv.innerHTML=out;scene.append(sv);
+}
+async function search24(){
+ $('#flock').style.display='none';hero.style.display='none';
+ footprints();
+ const lab=document.createElement('div');lab.id='seek';lab.textContent='Cerca il pinguino';document.body.append(lab);
+ lab.animate([{opacity:0,transform:'translate(-50%,-12px)'},{opacity:1,transform:'translate(-50%,0)'}],{duration:R?1:900,easing:'ease-out'});
+ const joy=document.createElement('div');joy.id='joy';joy.setAttribute('role','application');joy.setAttribute('aria-label','Levetta per camminare: trascina in su per andare avanti, a destra e a sinistra per girare. Puoi usare anche le frecce della tastiera.');
+ joy.innerHTML='<b><span style="left:50%;top:2px;transform:translateX(-50%)">▲</span><span style="left:50%;bottom:2px;transform:translateX(-50%)">▼</span><span style="left:2px;top:50%;transform:translateY(-50%)">◀</span><span style="right:2px;top:50%;transform:translateY(-50%)">▶</span></b><i></i>';
+ document.body.append(joy);const knob=joy.querySelector('i');
+ const hint=document.createElement('div');hint.id='joyhint';hint.textContent='Usa la levetta per camminare';document.body.append(hint);
+ let vx=0,vy=0,pid=null;const keys={};
+ const setK=(x,y)=>{knob.style.transform=`translate(${x*36}px,${y*36}px)`};
+ const mv=e=>{const r=joy.getBoundingClientRect();let x=(e.clientX-r.left-r.width/2)/(r.width/2-14),y=(e.clientY-r.top-r.height/2)/(r.height/2-14);const m=Math.hypot(x,y);if(m>1){x/=m;y/=m}vx=x;vy=y;setK(x,y)};
+ joy.addEventListener('pointerdown',e=>{pid=e.pointerId;joy.setPointerCapture(pid);mv(e);hint.remove()});
+ joy.addEventListener('pointermove',e=>{if(e.pointerId===pid)mv(e)});
+ const up=e=>{if(e.pointerId!==pid)return;pid=null;vx=vy=0;knob.animate([{transform:knob.style.transform},{transform:'none'}],{duration:150});setK(0,0)};
+ joy.addEventListener('pointerup',up);joy.addEventListener('pointercancel',up);
+ const kd=e=>{if(/^Arrow/.test(e.key)){keys[e.key]=e.type==='keydown';e.preventDefault();hint.remove()}};addEventListener('keydown',kd);addEventListener('keyup',kd);
+ // "telecamera": si va avanti ingrandendo la scena, si gira spostandola di lato
+ const W=innerWidth,H=scene.offsetHeight,FY=H*.62;let s=1,cx=W/2,t0=performance.now(),ph=0;
+ scene.style.transformOrigin='0 0';
+ await new Promise(done=>{
+  const loop=now=>{const dt=Math.min(.05,(now-t0)/1000);t0=now;
+   let x=vx,y=vy;if(keys.ArrowLeft)x=-1;if(keys.ArrowRight)x=1;if(keys.ArrowUp)y=-1;if(keys.ArrowDown)y=1;
+   s=Math.min(7,Math.max(1,s*Math.exp(-y*.55*dt)));cx+=x*W*.45*dt/s;cx=Math.min(W-W/2/s,Math.max(W/2/s,cx));
+   const moving=Math.hypot(x,y)>.15;if(moving)ph+=dt*9;const bob=moving?Math.sin(ph)*3:0;
+   scene.style.transform=`translate(${(W/2-cx*s).toFixed(1)}px,${(FY-FY*s+bob).toFixed(1)}px) scale(${s.toFixed(4)})`;
+   const d=door.getBoundingClientRect(),c=d.left+d.width/2;
+   if(d.height>H*.13&&c>W*.28&&c<W*.72&&y<0){done();return}
+   requestAnimationFrame(loop)};requestAnimationFrame(loop)});
+ removeEventListener('keydown',kd);removeEventListener('keyup',kd);
+ joy.remove();hint.remove();lab.remove();
+ // entra dalla porta
+ const S=scene.getBoundingClientRect(),d2=door.getBoundingClientRect(),cur=scene.style.transform;
+ const ox=(d2.left+d2.width/2-S.left)/s,oy=(d2.top+d2.height*.6-S.top)/s;
+ scene.style.transform='';scene.style.transformOrigin=`${ox}px ${oy}px`;
+ const base=cur.replace(/scale\([^)]*\)/,'');const tx=d2.left+d2.width/2-ox*s-(W/2-cx*s),ty=0;
+ fade.hidden=false;
+ await Promise.all([anim(scene,[{transform:cur,transformOrigin:'0 0'},{transform:`translate(${W/2-ox}px,${H*.55-oy}px) scale(${s*3.5})`,transformOrigin:'0 0'}],{duration:R?1:1300,easing:'ease-in'}),anim(fade,[{opacity:0},{opacity:1}],{duration:R?1:1300,easing:'ease-in'})]);
+ ipw.style.visibility='hidden';inside.hidden=false;$('#stage').hidden=true;
+ tableGifts();
+ const nt=document.createElement('button');nt.type='button';nt.id='note';nt.setAttribute('aria-label','Un fogliettino sul tavolo: aprilo');
+ nt.innerHTML='<svg viewBox="0 0 60 44" width="100%" aria-hidden="true"><path d="M4 10L52 2L58 34L8 42Z" fill="#fffaf0" stroke="#d9c9a8" stroke-width="1.2"/><path d="M12 16L48 10M13 22L44 17M14 28L50 22M15 34L36 31" stroke="#9fb8d6" stroke-width="1.6" stroke-linecap="round"/><path d="M46 3l6 -1 1 6z" fill="#e8dcc4"/></svg>';
+ nt.style.background='none';nt.style.border='0';nt.style.padding='0';
+ $('#room').append(nt);placeW(nt,[.16,.45,-.3],.17);nt.style.zIndex=320;
+ await anim(fade,[{opacity:1},{opacity:0}],{duration:R?1:900});fade.hidden=true;
+ nt.animate([{transform:'rotate(0)'},{transform:'rotate(-6deg) scale(1.08)'},{transform:'rotate(0)'}],{duration:900,iterations:3,delay:400});
+ const tip=document.createElement('div');tip.id='seek';tip.style.fontSize='clamp(24px,6.5vw,38px)';Object.assign(tip.style,{whiteSpace:'normal',width:'min(80vw,640px)',textAlign:'center',top:'max(64px,4%)'});tip.textContent='Il pinguino non c\'è... ma c\'è un fogliettino!';document.body.append(tip);
+ await new Promise(r=>nt.onclick=r);tip.remove();
+ const o=document.createElement('div');o.id='noteo';o.innerHTML=`<div class="paper" role="dialog" aria-modal="true" aria-label="Il fogliettino">${NOTE24}<small>tocca per chiudere</small></div>`;
+ document.body.append(o);o.firstChild.animate([{transform:'rotate(-14deg) scale(.4)',opacity:0},{transform:'rotate(-2deg)',opacity:1}],{duration:R?1:500,easing:'cubic-bezier(.2,1.3,.4,1)'});
+ o.onclick=()=>o.remove();
+}
+const NOTE24='Cara Asia,<br>sono uscito... segui le mie impronte!<br>— Il pinguino stregone';
 // il regalo di oggi è già stato riscattato: il pinguino stregone dorme, con il timer per mezzanotte
 const napDay=()=>ST.done&&ST.t>=20&&ST.t<=23;
 function napScene(){
@@ -1032,7 +1110,7 @@ async function arrive(){
  talk('');goIn();
 }
 hm.style.opacity='0';
-(document.readyState==='complete'?Promise.resolve():new Promise(r=>addEventListener('load',r,{once:true}))).then(()=>READY).then(()=>{if(napDay()){napScene();return}hm.style.opacity='';arrive()});
+(document.readyState==='complete'?Promise.resolve():new Promise(r=>addEventListener('load',r,{once:true}))).then(()=>READY).then(()=>{if(PROVA&&ST.t===24){search24();return}if(napDay()){napScene();return}hm.style.opacity='';arrive()});
 
 function ask(){
  choice.hidden=false;
