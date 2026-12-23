@@ -81,16 +81,24 @@ def build_bed():
     # materasso, lenzuolo e cuscino
     obj('bedMattress',box(L-.1,Wd-.06,.14,loc=(0,0,.36)),SHEET,R,bevel=.04,bseg=4)
     obj('bedPillow',box(.3,.5,.12,loc=(-L/2+.24,0,.47)),SHEET,R,bevel=.05,bseg=3,sub=2)
-    # coperta: telo morbido drappeggiato sopra il corpo del pinguino
-    bm=B();nx,ny=34,24;x0,x1=-L/2+.36,L/2-.02;W2=Wd/2+.06;V=[]
+    # il pinguino è un corpo unico sdraiato sotto la coperta: testa sul cuscino, pancia in su
+    HC=Vector((-.4,-.02,.66))
+    def top(x,y):  # altezza del corpo sotto la coperta
+        q=1-((x+.02)/.36)**2-(y/.22)**2
+        return .53+.15*math.sqrt(q) if q>0 else 0
+    def smax(a,b,k=35):return math.log(math.exp(k*a)+math.exp(k*b))/k
+    blobby('pBody',[('ELLIPSOID',(-.02,0,.53),.3,(1.15,.72,.5)),('BALL',(-.27,0,.6),.17),('BALL',(-.33,0,.63),.13)],BLACK,R)
+    blobby('pChest',[('ELLIPSOID',(-.25,0,.665),.13,(1,.95,.5))],WHITE,R)
+    # coperta: telo morbido che segue la forma del pinguino (e dei piedi)
+    bm=B();nx,ny=40,26;x0,x1=-L/2+.4,L/2-.02;W2=Wd/2+.06;V=[]
     for i in range(nx+1):
         row=[]
         for j in range(ny+1):
-            x=x0+(x1-x0)*i/nx;y=-W2+2*W2*j/ny;z=.45
-            body=math.exp(-((x+.1)/.32)**2-(y/.2)**2)*.14
+            x=x0+(x1-x0)*i/nx;y=-W2+2*W2*j/ny;base=.455
             ay=abs(y)
-            if ay>Wd/2-.04:z=.45-(ay-(Wd/2-.04))*2.6
-            z+=body+.008*math.sin(x*30+y*9)
+            if ay>Wd/2-.04:base=.455-(ay-(Wd/2-.04))*2.6
+            feet=sum(.07*math.exp(-((x-.36)/.05)**2-((y-s_*.07)/.045)**2) for s_ in (-1,1))
+            z=smax(base,top(x,y)+.03)+feet+.006*math.sin(x*30+y*9)
             row.append(bm.verts.new((x,y,max(.2,z))))
         V.append(row)
     for i in range(nx):
@@ -99,12 +107,24 @@ def build_bed():
     for f in bm.faces:
         for l in f.loops:l[uv].uv=((l.vert.co.x-x0)/(x1-x0)*1.5,(l.vert.co.y+W2)/(2*W2))
     o=obj('blanket',bm,BLANKET,R,solid=.025,sub=1)
-    # risvolto del lenzuolo
-    obj('bedFold',box(.1,Wd+.1,.05,loc=(x0-.02,0,.5),rot=(0,-.25,0)),SHEET,R,bevel=.02,sub=1)
-    # il pinguino
-    P=empty('penguin',R,(-L/2+.28,-.02,.6),(-.95,0,-.25))
+    # risvolto della coperta (bordo bianco rimboccato)
+    fz=top(x0,0)+.05
+    obj('bedFold',cyl(.035,.035,Wd+.08,24,loc=(x0,0,0),rot=(PI/2,0,0)),SHEET,R,sub=1,mods=None) if False else None
+    bf=B();pts=[]
+    for j in range(31):
+        y=-(Wd/2-.03)+2*(Wd/2-.03)*j/30;base=.47
+        pts.append((x0+.01,y,max(.25,smax(base,top(x0,y)+.04))))
+    tube('bedFold',pts,.03,SHEET,R,res=4)
+    # testa (stessa testa di prima, girata con la faccia in su e verso chi guarda)
+    f=Vector((.25,-.8,.55)).normalized();d=Vector((1,0,0))
+    Y=-f;Z=-d;X=Y.cross(Z)
+    M=Matrix((X,Y,Z)).transposed()
+    P=empty('penguin',R,tuple(HC),tuple(M.to_euler()))
     penguin_head(P)
-    obj('pWing',sphere(.08,loc=(-.08,-.27,.55),scale=(1.7,.55,.6),rot=(0,0,.3)),BLACK,R,sub=1)
+    # alette appoggiate sopra la coperta
+    for s_ in (-1,1):
+        x,y=x0+.06,s_*.15;z=smax(.455,top(x,y)+.03)+.03
+        obj('pWing%d'%s_,sphere(.07,scale=(1.3,.55,.3),u=24,v=14),BLACK,R,loc=(x,y,z),rot=(0,-.3,-s_*.25),sub=1)
     # comodino con lampada
     N=empty('nightstand',R,(-L/2-.3,0,0))
     obj('nsBody',box(.32,.32,.42,loc=(0,0,.21)),WOOD,N,bevel=.02)
@@ -168,41 +188,49 @@ build_fire()
 def chain(a,b,r0,r1,n=7):
     a=Vector(a);b=Vector(b);return [('BALL',tuple(a+(b-a)*k/(n-1)),r0+(r1-r0)*k/(n-1)) for k in range(n)]
 def deer(name,lying):
-    R=root(name);by=.27 if lying else .62
-    body=[('ELLIPSOID',(0,0,by),.3,(.78,1.25,.72)),('BALL',(0,-.24,by+.04),.2),('BALL',(0,.24,by),.19)]
-    neck=chain((0,-.28,by+.08),(0,-.42,by+.36),.13,.09,6)
-    head=[('ELLIPSOID',(0,-.46,by+.44),.14,(.8,1.0,.85)),('ELLIPSOID',(0,-.58,by+.4),.1,(.72,1.1,.7))]
+    R=root(name);by=.27 if lying else .5
+    FURT=mat('antler','#c9a06a',.7);INEAR=mat('earPink','#e8a89a',.8)
+    body=[('ELLIPSOID',(0,0,by),.26,(.85,1.3,.85)),('BALL',(0,-.2,by+.03),.2),('BALL',(0,.22,by+.02),.19)]
+    body+=chain((0,-.24,by+.12),(0,-.31,by+.3),.14,.12,6)
+    body+=[('BALL',(0,-.35,by+.42),.18)]
     legs=[]
     if lying:
         for s_ in (-1,1):
-            legs+=chain((s_*.14,-.2,by-.08),(s_*.16,-.36,.07),.09,.05,5)+chain((s_*.16,-.36,.07),(s_*.15,-.16,.04),.05,.045,5)
-            legs+=chain((s_*.17,.2,by-.04),(s_*.22,.1,.1),.13,.08,5)+chain((s_*.22,.1,.08),(s_*.19,-.08,.04),.06,.045,5)
+            legs+=chain((s_*.12,-.17,by-.08),(s_*.11,-.36,.06),.09,.06,8)
+            legs+=[('BALL',(s_*.15,.16,by-.08),.17)]+chain((s_*.16,.12,.07),(s_*.14,-.06,.06),.07,.055,7)
     else:
         for s_ in (-1,1):
-            legs+=chain((s_*.12,-.24,by-.08),(s_*.12,-.25,.09),.1,.045,16)+chain((s_*.12,.24,by-.06),(s_*.12,.27,.09),.12,.045,16)
-    blobby(name+'Body',body+neck+head+legs,FUR,R)
-    blobby(name+'Belly',[('ELLIPSOID',(0,-.05,by-.12),.2,(.75,1.25,.6)),('ELLIPSOID',(0,-.3,by+.08),.12,(.85,.7,1.1))],FURL,R)
-    blobby(name+'Muzzle',[('ELLIPSOID',(0,-.65,by+.38),.075,(1,.85,.8))],FURL,R)
-    obj(name+'Nose',sphere(.042),NOSE,R,loc=(0,-.72,by+.4))
+            legs+=chain((s_*.12,-.2,by-.12),(s_*.115,-.2,.07),.085,.056,10)
+            legs+=[('BALL',(s_*.12,.22,by-.06),.15)]+chain((s_*.12,.23,by-.14),(s_*.115,.23,.07),.085,.056,10)
+    blobby(name+'Body',body+legs,FUR,R)
+    blobby(name+'Belly',[('ELLIPSOID',(0,-.05,by-.11),.2,(.7,1.2,.55)),('ELLIPSOID',(0,-.27,by+.12),.12,(.8,.6,1.2))],FURL,R)
+    blobby(name+'Muzzle',[('ELLIPSOID',(0,-.49,by+.37),.12,(.9,1.1,.75))],FURL,R)
+    obj(name+'Nose',sphere(.048),NOSE,R,loc=(0,-.585,by+.4))
+    obj(name+'NoseHi',sphere(.012),WHITE,R,loc=(-.015,-.62,by+.42))
     for s in (-1,1):
-        obj(name+'Eye',sphere(.02),EYE,R,loc=(s*.055,-.53,by+.43))
-        obj(name+'EyeHi',sphere(.0065),WHITE,R,loc=(s*.059,-.546,by+.44))
-        obj(name+'Ear',sphere(.06,scale=(.45,.22,1)),FUR,R,loc=(s*.13,-.42,by+.55),rot=(0,s*1.15,0),sub=1)
-        base=Vector((s*.05,-.44,by+.55))
-        main=[base,base+Vector((s*.05,.03,.1)),base+Vector((s*.12,.07,.2)),base+Vector((s*.15,.14,.3))]
-        tube(name+'Ant',[tuple(p) for p in main],.016,FURD,R,res=6,taper=[1,.9,.75,.55])
-        for (t,d) in [(1,Vector((s*-.02,-.05,.1))),(2,Vector((s*.01,-.06,.09)))]:
-            p=main[t];tube(name+'AntB',[tuple(p),tuple(p+d*.5),tuple(p+d)],.012,FURD,R,res=4,taper=[1,.8,.55])
-    obj(name+'Tail',sphere(.06,scale=(.8,.6,1)),FURL,R,loc=(0,.4,by+.1),sub=1)
-    obj(name+'Collar',torus(.12,.024,32,10,loc=(0,-.33,by+.18),rot=(.45,0,0)),RED,R,sub=1)
-    obj(name+'Bell',lathe([(0,0),(.035,.005),(.03,.03),(.015,.05),(0,.055)],16),BELL,R,loc=(0,-.44,by+.06),sub=1)
+        obj(name+'EyeW',sphere(.045,scale=(1,.7,1.15)),WHITE,R,loc=(s*.07,-.455,by+.475))
+        obj(name+'Eye',sphere(.028),EYE,R,loc=(s*.068,-.485,by+.475))
+        obj(name+'EyeHi',sphere(.009),WHITE,R,loc=(s*.06,-.508,by+.49))
+        obj(name+'Brow',sphere(.03,scale=(1.2,.3,.25)),FURD,R,loc=(s*.07,-.46,by+.535),rot=(0,s*.2,0))
+        E=empty('ear',R,(s*.14,-.32,by+.52),(0,s*1.0,s*-.2))
+        obj(name+'Ear',sphere(.07,scale=(.5,.22,1),u=20,v=12),FUR,E,sub=1)
+        obj(name+'EarIn',sphere(.05,scale=(.35,.1,.75),u=16,v=10),INEAR,E,loc=(0,-.012,0))
+        # corna morbide e curve, color nocciola
+        b0=Vector((s*.06,-.3,by+.56))
+        main=[b0,b0+Vector((s*.05,.0,.1)),b0+Vector((s*.11,.04,.18)),b0+Vector((s*.13,.1,.24))]
+        tube(name+'Ant',[tuple(p) for p in main],.02,FURT,R,res=8,taper=[1,.9,.75,.5])
+        p1=main[1];tube(name+'AntB',[tuple(p1),tuple(p1+Vector((s*-.01,-.04,.06))),tuple(p1+Vector((s*-.0,-.06,.11)))],.015,FURT,R,res=6,taper=[1,.8,.5])
+        p2=main[2];tube(name+'AntC',[tuple(p2),tuple(p2+Vector((s*.05,-.02,.04))),tuple(p2+Vector((s*.08,-.02,.08)))],.013,FURT,R,res=6,taper=[1,.8,.5])
+    obj(name+'Tail',sphere(.055,scale=(.9,.7,1)),FURL,R,loc=(0,.39,by+.12),sub=1)
+    obj(name+'Collar',torus(.118,.024,36,10,loc=(0,-.275,by+.2),rot=(.33,0,0)),RED,R,sub=1)
+    obj(name+'Bell',lathe([(0,0),(.035,.005),(.03,.03),(.015,.05),(0,.055)],16),BELL,R,loc=(0,-.39,by+.1),sub=1)
     if not lying:
         for s_ in (-1,1):
-            for y0 in (-.25,.27):obj(name+'Hoof',cyl(.05,.045,.06,16),HOOF,R,loc=(s_*.12,y0,.03),bevel=.01)
+            for y0 in (-.2,.23):obj(name+'Hoof',cyl(.062,.056,.07,20,loc=(s_*.115,y0,.035)),HOOF,R,bevel=.015)
     else:
         for s_ in (-1,1):
-            obj(name+'HoofL',cyl(.045,.04,.06,16),HOOF,R,loc=(s_*.15,-.13,.04),rot=(PI/2,0,0),bevel=.01)
-            obj(name+'HoofL',cyl(.045,.04,.06,16),HOOF,R,loc=(s_*.19,-.11,.04),rot=(PI/2,0,0),bevel=.01)
+            obj(name+'HoofF',cyl(.06,.055,.07,20,loc=(s_*.11,-.42,.055),rot=(PI/2,0,0)),HOOF,R,bevel=.015)
+            obj(name+'HoofH',cyl(.055,.05,.06,20,loc=(s_*.14,-.1,.055),rot=(PI/2,0,0)),HOOF,R,bevel=.015)
 deer('deerStand',False);deer('deerLie',True)
 
 # ================== ALBERI ==================
